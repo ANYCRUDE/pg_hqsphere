@@ -1573,6 +1573,7 @@
         <a href="#capabilities" data-i18n="nav_cap">Capabilities</a>
         <a href="#quickstart" data-i18n="nav_start">Install</a>
         <a href="#licensing" data-i18n="nav_lic">Licensing</a>
+        <a href="./docs/" data-i18n="nav_docs">Docs</a>
       </nav>
 
       <div class="controls">
@@ -2434,11 +2435,11 @@ cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --
               </div>
               <pre id="code-rust" class="code-pre">// 5-crate Cargo workspace: hq-core (1 dep: rayon), hq-stego, hq-artifact, hq-ffi
 use hq_core::{process_bytes_parallel, HQStreamAnalyzer, MultiIndexHamming};
-use hq_stego::analyze_media;
+use hq_stego::scan_media_bytes;
 
 let fp = process_bytes_parallel(b"binary artifact...");
 let report = HQStreamAnalyzer::default().scan_bytes(b"firmware stream...");
-let media = analyze_media(&amp;raw_media_bytes); // PNG, WebP, BMP, WAV, JPEG
+let media = scan_media_bytes(&amp;raw_media_bytes); // PNG, WebP, BMP, WAV, JPEG
 
 let mut mih = MultiIndexHamming::new();
 mih.insert_batch([(0xdead_beef_cafe_0001u64, "artifact_01")]);
@@ -2446,7 +2447,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
 
 /* Standalone C ABI (crates/hq-ffi -&gt; include/hq_sphere.h + libhq_sphere.a, 2.0 MB .so):
  *   hq_fingerprint_bytes(), hq_fingerprint_d_inv(), hq_fingerprint_delta_theta(),
- *   hq_scan_summary(), hq_scan_media_bytes(), hq_simhash_utf8(), hq_hamming_u64(),
+ *   hq_scan_summary(), hq_scan_media(), hq_simhash_utf8(), hq_hamming_u64(),
  *   hq_mih_tokens(), hq_mih_probes() — ready for DuckDB, SQLite, Go, Python, C++.
  */</pre>
             </div>
@@ -2521,6 +2522,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
     <div class="wrap footer-inner">
       <div>&copy; 2026 pg_hqsphere&nbsp;&amp; HQ-Sphere · Zhdan Parfenov · AGPL-3.0 / Commercial</div>
       <div class="footer-links">
+        <a href="./docs/">Docs</a>
         <a href="https://github.com/ANYCRUDE/pg_hqsphere" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer">GitHub Action</a>
         <a href="https://anycrude.github.io/hq-inspector/" target="_blank" rel="noopener noreferrer">HQ-Inspector</a>
@@ -2577,6 +2579,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         nav_cap: 'Capabilities',
         nav_start: 'Install',
         nav_lic: 'Licensing',
+        nav_docs: 'Docs',
         theme_to_dark: 'Switch to\u00A0dark theme',
         theme_to_light: 'Switch to\u00A0light theme',
         hero_spec: 'pg_ (PostgreSQL\u00A014–18) · hq (Harmonic Quaternion) · sphere (4D binary unit sphere)',
@@ -2747,6 +2750,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         nav_cap: 'Возможности',
         nav_start: 'Установка',
         nav_lic: 'Лицензии',
+        nav_docs: 'Документация',
         theme_to_dark: 'Переключить на\u00A0тёмную тему',
         theme_to_light: 'Переключить на\u00A0светлую тему',
         hero_spec: 'pg_ (PostgreSQL\u00A014–18) · hq (Harmonic Quaternion*) · sphere (4D-сфера бинарных данных)',
