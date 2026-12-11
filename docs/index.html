@@ -1424,15 +1424,103 @@
       gap: 20px;
     }
 
+    /* Benchmark Boundary Note & Raw EXPLAIN Link */
+    .bench-note {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 20px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .bench-note a {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .bench-note a:hover { text-decoration: underline; }
+
+    /* Compact Ecosystem Strip inside Architecture */
+    .eco-wrap {
+      margin-top: 44px;
+      padding-top: 32px;
+      border-block-start: 1px solid var(--rule-strong);
+    }
+    .eco-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 20px;
+      margin-bottom: 18px;
+    }
+    .eco-kicker {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .eco-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+    .eco-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-block: 1px solid var(--rule-strong);
+      background: var(--bg);
+    }
+    .eco-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 20px;
+      border-inline-start: 1px solid var(--rule);
+    }
+    .eco-col:first-child { border-inline-start: 0; }
+    .eco-col.is-live { background: var(--accent-tint); }
+    .eco-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .eco-col h3 {
+      margin: 0 0 6px;
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .eco-col p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
     @media (max-width: 960px) {
       .hero-grid, .split-layout, .bench-grid, .arch-grid, .info-panel, .stego-grid, .stego-specimens { grid-template-columns: 1fr; }
       .pain-row { grid-template-columns: 1fr; }
       .pain-num { padding: 18px 0 4px; }
       .pain-cell { border-inline-start: 0; border-block-start: 1px solid var(--rule); padding: 16px 14px; }
       .sticky-col { position: static; }
-      .lic-grid { grid-template-columns: 1fr; }
-      .lic-col { border-inline-start: 0; border-block-start: 1px solid var(--rule); padding: 24px 16px; }
-      .lic-col:first-child { border-block-start: 0; }
+      .lic-grid, .eco-grid { grid-template-columns: 1fr; }
+      .lic-col, .eco-col { border-inline-start: 0; border-block-start: 1px solid var(--rule); padding: 24px 16px; }
+      .lic-col:first-child, .eco-col:first-child { border-block-start: 0; }
       .nav { display: none; }
     }
 
@@ -1626,7 +1714,7 @@
           <div class="section-num" data-i18n="bench_num">02 / Visual Comparison &amp; Benchmarks</div>
           <h2 data-i18n="bench_title">99.992% of the table is never even touched.</h2>
           <p class="sec-lead" data-i18n="bench_sub">
-            Reproducible directly from pg_hqsphere/sql/test_pg_hqsphere.sql and examples/. Hardware: Apple M1 Pro (10-core, rustc 1.93, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).
+            Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).
           </p>
         </div>
 
@@ -1770,7 +1858,7 @@
 
         <div class="table-region" tabindex="0" role="region" aria-labelledby="bench-table-caption">
           <table>
-            <caption id="bench-table-caption" data-i18n="tbl_cap">EXPLAIN (ANALYZE, BUFFERS) on 1,000,016 uniform 64-bit hashes + Core engine baselines (zero planner hints)</caption>
+            <caption id="bench-table-caption" data-i18n="tbl_cap">EXPLAIN (ANALYZE, BUFFERS) on 1M Uniform &amp; Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="th_query">Workload / Query</th>
@@ -1789,25 +1877,46 @@
                 <td class="mono" data-label="Speedup">1.0×</td>
               </tr>
               <tr>
-                <th scope="row">pg_hqsphere &amp;? · k = 3 (4 probes)</th>
+                <th scope="row">Uniform 1M · &amp;? k = 3 (4 probes)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (61 / 76)</td>
                 <td class="mono" data-label="Pruned">99.992% · 85 hit</td>
                 <td class="num-accent" data-label="Time">0.12–0.17 ms</td>
                 <td class="num-accent" data-label="Speedup">230–321×</td>
               </tr>
               <tr>
-                <th scope="row">pg_hqsphere &amp;? · k = 7 (68 probes)</th>
+                <th scope="row">Uniform 1M · &amp;? k = 7 (68 probes)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (1,037 / 1,009)</td>
                 <td class="mono" data-label="Pruned">99.90% · 1,119 hit</td>
                 <td class="num-accent" data-label="Time">1.461 ms</td>
                 <td class="num-accent" data-label="Speedup">26.6×</td>
               </tr>
               <tr>
-                <th scope="row">pg_hqsphere &amp;? · k = 11 (PREPARE $1)</th>
+                <th scope="row">Uniform 1M · &amp;? k = 11 (PREPARE $1)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (8,327 / 8,103)</td>
                 <td class="mono" data-label="Pruned">99.19% · 5,822 hit</td>
                 <td class="num-accent" data-label="Time">24.724 ms</td>
                 <td class="num-accent" data-label="Speedup">1.6×</td>
+              </tr>
+              <tr>
+                <th scope="row">Skewed 1M · Long-tail k = 3 (4 probes)</th>
+                <td class="num-ok" data-label="Plan">Bitmap Index (61 / 56)</td>
+                <td class="mono" data-label="Pruned">99.994% · 68 hit</td>
+                <td class="num-accent" data-label="Time">0.088 ms</td>
+                <td class="num-accent" data-label="Speedup">446×</td>
+              </tr>
+              <tr>
+                <th scope="row">Skewed 1M · Viral cluster (~400 dups) k = 3</th>
+                <td class="num-ok" data-label="Plan">Bitmap Index (61 / 454)</td>
+                <td class="mono" data-label="Pruned">99.95% · 456 hit</td>
+                <td class="num-accent" data-label="Time">0.424 ms</td>
+                <td class="num-accent" data-label="Speedup">92.6×</td>
+              </tr>
+              <tr>
+                <th scope="row">Skewed 1M · Viral cluster (~400 dups) k = 7</th>
+                <td class="num-ok" data-label="Plan">Bitmap Index (1,037 / 1,866)</td>
+                <td class="mono" data-label="Pruned">99.81% · 1,562 hit</td>
+                <td class="num-accent" data-label="Time">2.096 ms</td>
+                <td class="num-accent" data-label="Speedup">18.7× (vs 39.25 ms)</td>
               </tr>
               <tr>
                 <th scope="row">Core X-Ray vs Shannon (Stego 256 B / 8 MiB)</th>
@@ -1825,6 +1934,11 @@
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="bench-note">
+          <span data-i18n="bench_bound">Honest boundary: use &amp;? GIN MIH strictly for k = 0..11 (at k &gt;= 12, query directly with hq_hamming(hash, q) &lt;= k). Skewed GIN compresses to 36 MB (3.32 s build) with 0 missing / 0 extra rows verified via bidirectional EXCEPT.</span>
+          <a href="https://github.com/ANYCRUDE/pg_hqsphere/blob/master/pg_hqsphere/BENCHMARKS_RAW.md" target="_blank" rel="noopener noreferrer" data-i18n="bench_raw_link">Verbatim EXPLAIN (ANALYZE, BUFFERS) logs ↗</a>
         </div>
       </div>
     </section>
@@ -2090,10 +2204,10 @@
             <span class="spec-idx">05</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c5_t">Embeddable Rust Crate &amp; C ABI</h3>
-                <span class="spec-meta">libhq_sphere.a · hq_sphere.h</span>
+                <h3 data-i18n="c5_t">Modular 5-Crate Rust Workspace &amp; C ABI</h3>
+                <span class="spec-meta">hq-core (1 dep) · 2.0 MB .so</span>
               </div>
-              <p data-i18n="c5_p">Zero-allocation extern "C" staticlib boundary powering pg_hqsphere — ready to link into DuckDB, SQLite, Go, Python, or C++ DLP/EDR gateways. Parallel rayon fingerprinting reaches 7.07 GB/s on 10 CPU cores.</p>
+              <p data-i18n="c5_p">Zero-allocation extern "C" staticlib boundary (hq-ffi → libhq_sphere.a) links only hq-core (1 dep: rayon) + hq-stego, keeping pg_hqsphere.so at 2.0 MB. Ready for DuckDB, SQLite, Go, Python, or C++ DLP gateways at 7.07 GB/s on 10 cores.</p>
             </div>
           </li>
 
@@ -2101,10 +2215,10 @@
             <span class="spec-idx">06</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c6_t">Zero-Daemon CLI &amp; Compact HQS3 Index</h3>
-                <span class="spec-meta">hqs · 16 B/chunk</span>
+                <h3 data-i18n="c6_t">Portable .hqsnap / .hqlog Artifacts &amp; Zero-Daemon CLI</h3>
+                <span class="spec-meta">hqs · SARIF 2.1.0 · CRC32</span>
               </div>
-              <p data-i18n="c6_p">Single static binary for local binary diffing (hqs compare), stego scanning (hqs scan), and compact HQS3 SimHash CSR-MIH search across .docx, .pdf, .rtf, and code (35 MB for 1.93M chunks, 58.7 ms cold load, 2.20 ms query).</p>
+              <p data-i18n="c6_p">Single static binary for directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96 B/window stream telemetry (hqs watch → .hqlog), direct SQL export into pg_hqsphere, and compact HQS3 SimHash search.</p>
             </div>
           </li>
         </ol>
@@ -2180,6 +2294,49 @@
             <p data-i18n="u4_p">Link libhq_sphere.a (hq_sphere.h) or run the zero-daemon hqs CLI to cluster malware/firmware via 56-byte XOR-invariant fingerprints and detect block swaps via delta_theta.</p>
           </li>
         </ul>
+      </div>
+
+      <div class="wrap">
+        <div class="eco-wrap">
+          <div class="eco-head">
+            <div class="eco-kicker" data-i18n="eco_k">v0.2 Ecosystem · Built on HQ-Sphere Core</div>
+            <p class="eco-sub" data-i18n="eco_sub">One shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and browser-side binary forensics.</p>
+          </div>
+          <div class="eco-grid">
+            <article class="eco-col">
+              <div>
+                <div class="eco-meta">v0.2.0 · PG 14–18 · 5-Crate Workspace</div>
+                <h3>pg_hqsphere + hqs CLI</h3>
+                <p data-i18n="eco1_p">Native PostgreSQL GIN extension (2.0 MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and zero-alloc C ABI.</p>
+              </div>
+              <div>
+                <a class="btn" href="https://github.com/ANYCRUDE/pg_hqsphere/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer" data-i18n="eco1_btn">Release v0.2.0 ↗</a>
+              </div>
+            </article>
+
+            <article class="eco-col">
+              <div>
+                <div class="eco-meta">GitHub Action · 4s CI · SARIF 2.1.0</div>
+                <h3>ANYCRUDE/hqs-audit-action@v1</h3>
+                <p data-i18n="eco2_p">Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to GitHub Security, and supply-chain .hqsnap baseline diffing.</p>
+              </div>
+              <div>
+                <a class="btn" href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer" data-i18n="eco2_btn">Use GitHub Action ↗</a>
+              </div>
+            </article>
+
+            <article class="eco-col is-live">
+              <div>
+                <div class="eco-meta" data-i18n="eco3_m">Zero-Backend Web App · Live Demo</div>
+                <h3>HQ-Inspector</h3>
+                <p data-i18n="eco3_p">Inspect .hqsnap audits, run algebraic v1 → v2 diffs, and explore .hqlog entropy timelines 100% locally in your browser (pure-JS DataView + IEEE CRC32, 3 live demos built in).</p>
+              </div>
+              <div>
+                <a class="btn btn-primary" href="https://anycrude.github.io/hq-inspector/" target="_blank" rel="noopener noreferrer" data-i18n="eco3_btn">Open Live Demo ↗</a>
+              </div>
+            </article>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2286,19 +2443,21 @@ cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --
                 <span>rust / c</span>
                 <button class="copy-btn" type="button" data-copy="code-rust">Copy</button>
               </div>
-              <pre id="code-rust">// Rust Crate (hq-sphere)
-use hq_sphere::{process_bytes_parallel, HQStreamAnalyzer, MultiIndexHamming};
+              <pre id="code-rust">// 5-crate Cargo workspace: hq-core (1 dep: rayon), hq-stego, hq-artifact, hq-ffi
+use hq_core::{process_bytes_parallel, HQStreamAnalyzer, MultiIndexHamming};
+use hq_stego::analyze_media;
 
 let fp = process_bytes_parallel(b"binary artifact...");
 let report = HQStreamAnalyzer::default().scan_bytes(b"firmware stream...");
+let media = analyze_media(&amp;raw_media_bytes); // PNG, WebP, BMP, WAV, JPEG
 
 let mut mih = MultiIndexHamming::new();
 mih.insert_batch([(0xdead_beef_cafe_0001u64, "artifact_01")]);
 let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
 
-/* Standalone C ABI (include/hq_sphere.h + target/release/libhq_sphere.a):
+/* Standalone C ABI (crates/hq-ffi -&gt; include/hq_sphere.h + libhq_sphere.a, 2.0 MB .so):
  *   hq_fingerprint_bytes(), hq_fingerprint_d_inv(), hq_fingerprint_delta_theta(),
- *   hq_scan_summary(), hq_simhash_utf8(), hq_hamming_u64(),
+ *   hq_scan_summary(), hq_scan_media_bytes(), hq_simhash_utf8(), hq_hamming_u64(),
  *   hq_mih_tokens(), hq_mih_probes() — ready for DuckDB, SQLite, Go, Python, C++.
  */</pre>
             </div>
@@ -2465,7 +2624,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         p3_good_p: 'hq_scan runs 4.38× faster in O(1) RAM without false alarms across 13+ UTF-8/UTF-16 scripts and catches 256 B hidden plaintext inside encrypted blobs; hq_fingerprint detects XOR inversion and block swaps in 56 bytes.',
         bench_num: '02 / Visual Comparison & Benchmarks',
         bench_title: '99.992% of the table is never even touched.',
-        bench_sub: 'Reproducible directly from pg_hqsphere/sql/test_pg_hqsphere.sql and examples/. Hardware: Apple M1 Pro (10-core, rustc 1.93, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).',
+        bench_sub: 'Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).',
         inf1_k: '1,000,016 Rows in PostgreSQL · Visual Pruning Map',
         inf1_t: 'Each square = 10,000 rows read from disk/cache',
         inf_seq_t: 'PostgreSQL Seq Scan',
@@ -2490,12 +2649,14 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         cm_6a: '✕ 1-core / no swap',
         b1_t: 'PostgreSQL 1M-row exact Hamming latency (lower is better)',
         b2_t: 'HQ-Sphere Core throughput (higher is better)',
-        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) on 1,000,016 uniform 64-bit hashes + Core engine baselines (zero planner hints)',
+        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) on 1M Uniform & Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)',
         th_query: 'Workload / Query',
         th_plan: 'Auto Plan (Est. / Actual)',
         th_pruned: 'Pruned / Buffers',
         th_time: 'Execution',
         th_speed: 'Speedup',
+        bench_bound: 'Honest boundary: use &? GIN MIH strictly for k = 0..11 (at k >= 12, query directly with hq_hamming(hash, q) <= k). Skewed GIN compresses to 36 MB (3.32 s build) with 0 missing / 0 extra rows verified via bidirectional EXCEPT.',
+        bench_raw_link: 'Verbatim EXPLAIN (ANALYZE, BUFFERS) logs ↗',
         stego_num: '03 / Multi-Format Stego Auto-Detector',
         stego_title: 'One function catches hidden LSB payloads & EOF trailers across 6 formats.',
         stego_sub: 'Pass raw bytea to hq_scan_media(payload) in PostgreSQL or run hqs scan --media in CLI. Magic-byte auto-detection unpacks PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG — with a 16 MP OOM guard and zero false alarms on flat UI screenshots.',
@@ -2540,10 +2701,10 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         c3_p: 'hq_scan runs 4.3× faster than Shannon entropy without false alarms on 13+ UTF-8/UTF-16 scripts and catches 256 B embedded payloads. hq_scan_media adds RS + Chi-Square LSB steganalysis and EOF trailer checks for PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG.',
         c4_t: 'Unicode SimHash & Hardware POPCNT in SQL',
         c4_p: 'Generate 64-bit Unicode SimHash signatures on INSERT/UPDATE and query near-duplicate listings, articles, phishing templates, or log bursts directly in SQL without maintaining an external Elasticsearch cluster.',
-        c5_t: 'Embeddable Rust Crate & C ABI',
-        c5_p: 'Zero-allocation extern "C" staticlib boundary powering pg_hqsphere — ready to link into DuckDB, SQLite, Go, Python, or C++ DLP/EDR gateways. Parallel rayon fingerprinting reaches 7.07 GB/s on 10 CPU cores.',
-        c6_t: 'Zero-Daemon CLI & Compact HQS3 Index',
-        c6_p: 'Single static binary for local binary diffing (hqs compare), stego scanning (hqs scan), and compact HQS3 SimHash CSR-MIH search across .docx, .pdf, .rtf, and code (35 MB for 1.93M chunks, 58.7 ms cold load, 2.20 ms query).',
+        c5_t: 'Modular 5-Crate Rust Workspace & C ABI',
+        c5_p: 'Zero-allocation extern "C" staticlib boundary (hq-ffi → libhq_sphere.a) links only hq-core (1 dep: rayon) + hq-stego, keeping pg_hqsphere.so at 2.0 MB. Ready for DuckDB, SQLite, Go, Python, or C++ DLP gateways at 7.07 GB/s on 10 cores.',
+        c6_t: 'Portable .hqsnap / .hqlog Artifacts & Zero-Daemon CLI',
+        c6_p: 'Single static binary for directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96 B/window stream telemetry (hqs watch → .hqlog), direct SQL export into pg_hqsphere, and compact HQS3 SimHash search.',
         arch_num: '05 / Architecture & Use Cases',
         arch_title: 'Why 0% False Negatives works inside standard PostgreSQL GIN.',
         arch_sub: 'By the Pigeonhole Principle, if two 64-bit hashes differ in at most k bits, at least one of four 16-bit sub-blocks differs in at most floor(k / 4) bits. PostgreSQL GIN indexes those four tagged tokens transactionally.',
@@ -2556,6 +2717,15 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         u3_p: 'Audit bytea uploads with hq_scan(payload) (encrypted blob X-Ray without false alarms on 13+ UTF-8/UTF-16 scripts) and hq_scan_media(payload) (LSB & EOF trailer detection across PNG, WebP, BMP, WAV, JPEG).',
         u4_t: '7+ GB/s Standalone Binary Core (Rust / C ABI)',
         u4_p: 'Link libhq_sphere.a (hq_sphere.h) or run the zero-daemon hqs CLI to cluster malware/firmware via 56-byte XOR-invariant fingerprints and detect block swaps via delta_theta.',
+        eco_k: 'v0.2 Ecosystem · Built on HQ-Sphere Core',
+        eco_sub: 'One shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and browser-side binary forensics.',
+        eco1_p: 'Native PostgreSQL GIN extension (2.0 MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and zero-alloc C ABI.',
+        eco1_btn: 'Release v0.2.0 ↗',
+        eco2_p: 'Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to GitHub Security, and supply-chain .hqsnap baseline diffing.',
+        eco2_btn: 'Use GitHub Action ↗',
+        eco3_m: 'Zero-Backend Web App · Live Demo',
+        eco3_p: 'Inspect .hqsnap audits, run algebraic v1 → v2 diffs, and explore .hqlog entropy timelines 100% locally in your browser (pure-JS DataView + IEEE CRC32, 3 live demos built in).',
+        eco3_btn: 'Open Live Demo ↗',
         qs_num: '06 / Installation',
         qs_title: 'Run pg_hqsphere in 60 seconds.',
         qs_sub: 'Start immediately via Docker (PostgreSQL 16 preinstalled), build natively via PGXS for PostgreSQL 14–18, or use the standalone HQ-Sphere Rust/C engine and CLI.',
@@ -2624,7 +2794,7 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         p3_good_p: 'hq_scan работает в 4.38× быстрее в O(1) памяти без ложных тревог на 13+ языках UTF-8/UTF-16 и находит вставки 256 Б внутри шифрованных блобов; hq_fingerprint ловит XOR и перестановку блоков в 56 байтах.',
         bench_num: '02 / Инфографика преимуществ и замеры',
         bench_title: '99.992% таблицы вообще не читается с диска и из кэша.',
-        bench_sub: 'Воспроизводится через pg_hqsphere/sql/test_pg_hqsphere.sql и examples/. Железо: Apple M1 Pro (10 ядер, rustc 1.93, PostgreSQL 14.20, shared_buffers=256MB, без подсказок планировщику).',
+        bench_sub: 'Воспроизводится через pg_hqsphere/sql/bench_skewed_and_1m.sql и examples/. Железо: Apple M1 Pro (10 ядер, PostgreSQL 14.20, shared_buffers=256MB, без подсказок планировщику).',
         inf1_k: '1 000 016 строк в PostgreSQL · Карта отсечения',
         inf1_t: '1 квадрат = 10 000 строк, прочитанных базой',
         inf_seq_t: 'Обычный Seq Scan',
@@ -2649,12 +2819,14 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         cm_6a: '✕ 1 поток / без swap',
         b1_t: 'Время точного Hamming-запроса на 1 млн строк в PostgreSQL (меньше — лучше)',
         b2_t: 'Пропускная способность ядра HQ-Sphere (больше — лучше)',
-        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) на 1 000 016 равномерных 64-битных хэшах + замеры ядра (авто-план)',
+        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) на 1M равномерных и кластеризованных 64-битных хэшах + замеры ядра (авто-план)',
         th_query: 'Нагрузка / Запрос',
         th_plan: 'Авто-план (Оценка / Факт)',
         th_pruned: 'Отсечено / Буферы',
         th_time: 'Время',
         th_speed: 'Ускорение',
+        bench_bound: 'Честная граница: используйте &? GIN MIH строго для k = 0..11 (при k >= 12 фильтруйте напрямую через hq_hamming(hash, q) <= k). Кластеризованный GIN сжимается до 36 МБ (сборка 3.32 с), 0 пропусков / 0 лишних строк проверено двусторонним EXCEPT.',
+        bench_raw_link: 'Сырые логи EXPLAIN (ANALYZE, BUFFERS) ↗',
         stego_num: '03 / Автодетектор стеганографии в медиа',
         stego_title: 'Одна функция ловит скрытые LSB-вставки и хвосты EOF в 6 форматах.',
         stego_sub: 'Передайте сырой bytea в hq_scan_media(payload) в PostgreSQL или запустите hqs scan --media в CLI. Автоопределение по magic-байтам само распакует PNG, lossless WebP (VP8L), BMP, WAV PCM-аудио и JPEG — с лимитом 16 МП от OOM и 0 ложных тревог на плоских UI-скриншотах.',
@@ -2699,10 +2871,10 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         c3_p: 'hq_scan работает в 4.3× быстрее Шеннона без ложных тревог на 13+ языках UTF-8/UTF-16 и ловит скрытые вставки от 256 Б. hq_scan_media добавляет RS + Chi-Square LSB-стегоанализ и проверку хвостов EOF для PNG, lossless WebP (VP8L), BMP, WAV-аудио и JPEG.',
         c4_t: 'Unicode SimHash и аппаратный POPCNT в SQL',
         c4_p: 'Вычисляйте 64-битный Unicode SimHash при INSERT/UPDATE и находите дубликаты объявлений, статей, фишинговых шаблонов и логов прямо в SQL без отдельного кластера Elasticsearch.',
-        c5_t: 'Встраиваемое ядро: Rust-крейт и C ABI',
-        c5_p: 'Интерфейс extern "C" (libhq_sphere.a + hq_sphere.h) без аллокаций через границу FFI — готов для подключения в DuckDB, SQLite, Go, Python и C++ DLP/EDR-шлюзы. Параллельный rayon-движок выдаёт 7.07 ГБ/с на 10 ядрах.',
-        c6_t: 'Консольный CLI без демонов и компактный HQS3',
-        c6_p: 'Единый бинарник hqs для сравнения бинарников (hqs compare), рентгена (hqs scan) и компактного поиска HQS3 по .docx, .pdf, .rtf и коду (35 МБ на 1.93 млн чанков, загрузка 58.7 мс, запрос 2.20 мс).',
+        c5_t: 'Модульный 5-крейтовый Rust Workspace и C ABI',
+        c5_p: 'Граница extern "C" (hq-ffi → libhq_sphere.a) без аллокаций линкует только hq-core (1 зависимость: rayon) + hq-stego, поэтому pg_hqsphere.so весит 2.0 МБ. Готово для DuckDB, SQLite, Go, Python и C++ DLP-шлюзов на 7.07 ГБ/с.',
+        c6_t: 'Портативные артефакты .hqsnap / .hqlog и CLI без демонов',
+        c6_p: 'Единый бинарник hqs: снимки папок (hqs snapshot), аудит supply-chain (hqs audit --sarif --strict), алгебраический XOR/reorder diff (hqs diff), потоковая телеметрия 96 Б/окно (hqs watch → .hqlog), экспорт SQL в pg_hqsphere и компактный HQS3.',
         arch_num: '05 / Архитектура и применение',
         arch_title: 'Почему 0% пропусков работает внутри стандартного PostgreSQL GIN.',
         arch_sub: 'По принципу Дирихле: если два 64-битных хэша отличаются не более чем в k битах, хотя бы один из четырёх 16-битных подблоков отличается не более чем в floor(k / 4) битах. GIN индексирует эти 4 тегированных токена транзакционно.',
@@ -2715,6 +2887,15 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         u3_p: 'Проверяйте bytea через hq_scan(payload) (рентген шифрованных блобов без ложных тревог на 13+ языках UTF-8/UTF-16) и hq_scan_media(payload) (LSB и хвосты EOF в PNG, WebP, BMP, WAV, JPEG).',
         u4_t: 'Автономное ядро 7+ ГБ/с (Rust / C ABI)',
         u4_p: 'Подключайте libhq_sphere.a (hq_sphere.h) или запускайте CLI hqs для кластеризации малвари и прошивок по 56-байтным XOR-инвариантным отпечаткам и детекции перестановки блоков.',
+        eco_k: 'Экосистема v0.2 · На базе ядра HQ-Sphere Core',
+        eco_sub: 'Один общий Rust/C-движок питает расширение PostgreSQL, проверки безопасности PR в GitHub Actions и браузерную форензику артефактов.',
+        eco1_p: 'Нативное расширение PostgreSQL GIN (2.0 МБ .so), готовые релизы CLI под Linux, бинарные форматы .hqsnap / .hqlog и zero-alloc C ABI.',
+        eco1_btn: 'Релиз v0.2.0 ↗',
+        eco2_p: 'Готовый PR-затвор с SHA-256 верификацией бинарника hqs, выгрузкой SARIF во вкладку GitHub Security и supply-chain diff по эталону .hqsnap.',
+        eco2_btn: 'Подключить Action ↗',
+        eco3_m: 'Веб-инспектор без бэкенда · Живое демо',
+        eco3_p: 'Открывайте .hqsnap-аудиты, сравнивайте v1 → v2 и исследуйте таймлайны энтропии .hqlog прямо в браузере (чистый JS DataView + IEEE CRC32, 3 реальных демо внутри).',
+        eco3_btn: 'Открыть живое демо ↗',
         qs_num: '06 / Установка',
         qs_title: 'Запуск pg_hqsphere за 60 секунд.',
         qs_sub: 'Мгновенный старт через Docker (PostgreSQL 16 с расширением), нативная сборка PGXS под PostgreSQL 14–18 или автономный Rust/C движок и CLI.',
