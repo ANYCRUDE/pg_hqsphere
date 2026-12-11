@@ -410,6 +410,7 @@
           <div class="nav-group-title" data-i18n="g_start">Getting Started</div>
           <ul class="nav-list">
             <li><a href="#overview" data-i18n="n_overview" data-kw="overview ecosystem architecture workspace">Overview &amp;&nbsp;Ecosystem</a></li>
+            <li><a href="#glossary" data-i18n="n_glossary" data-kw="glossary terms k hamming radius &? hqs1 d_inv delta_theta lsb rs eof hqsnap hqlog словарь">30-Second Glossary (k, &amp;?, HQS1)</a></li>
             <li><a href="#install" data-i18n="n_install" data-kw="install docker pgxs linux macos cli build">Installation (Docker, PGXS, CLI)</a></li>
           </ul>
         </div>
@@ -473,6 +474,50 @@
             <h4 data-i18n="ov_c4_t">HQ-Inspector</h4>
             <p data-i18n="ov_c4_p">100% browser-local viewer for&nbsp;.hqsnap audits, v1&nbsp;→ v2 algebraic diffs, and&nbsp;.hqlog entropy timelines (pure-JS DataView + IEEE CRC32, live demos included).</p>
           </div>
+        </div>
+      </section>
+
+      <!-- 1.5 GLOSSARY -->
+      <section id="glossary" class="doc-sec">
+        <div class="kicker" data-i18n="k_gloss">Glossary · 30-Second Cheat Sheet</div>
+        <h2 data-i18n="gl_h2">Key Terms in&nbsp;Plain Language (k, &amp;?, HQS1, RS, EOF)</h2>
+        <p data-i18n="gl_p">Every recurring symbol across SQL queries, CLI flags, and&nbsp;benchmarks explained in&nbsp;one&nbsp;table.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="th_term">Term</th>
+                <th data-i18n="th_plain">Plain Meaning &amp;&nbsp;Practical Values</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="term-k">
+                <td class="mono">k (radius)</td>
+                <td data-i18n="gl_k">How many bits out&nbsp;of&nbsp;64 may differ between two&nbsp;hashes and&nbsp;still count as&nbsp;a&nbsp;match:&nbsp;k&nbsp;=&nbsp;0 (exact copy),&nbsp;k&nbsp;=&nbsp;3 (resize / re-save),&nbsp;k&nbsp;=&nbsp;7 (heavy social compression, watermark, or&nbsp;lightly edited text),&nbsp;k&nbsp;=&nbsp;0..11 (fast &amp;? GIN zone),&nbsp;k&nbsp;&gt;=&nbsp;12 (use direct hq_hamming &lt;= k).</td>
+              </tr>
+              <tr id="term-op">
+                <td class="mono">&amp;? (GIN sieve)</td>
+                <td data-i18n="gl_op">Fast GIN candidate filter that skips ~99.9% of&nbsp;the&nbsp;table with 0%&nbsp;False Negatives. It&nbsp;returns a&nbsp;lossless candidate superset, so&nbsp;always pair it&nbsp;with exact hq_hamming(hash, q) &lt;= k to&nbsp;drop out-of-radius rows.</td>
+              </tr>
+              <tr id="term-hqs1">
+                <td class="mono">HQS1 (56 B)</td>
+                <td data-i18n="gl_hqs1">Fixed 56-byte mathematical fingerprint of&nbsp;any binary file: 9&nbsp;spherical harmonic coefficients (byte-structure spectrum) + 4D unit quaternion (order of&nbsp;8-byte blocks).</td>
+              </tr>
+              <tr id="term-dinv">
+                <td class="mono">d_inv &amp; Δθ</td>
+                <td data-i18n="gl_dinv">Two&nbsp;complementary distances between HQS1 fingerprints: d_inv stays near 0&nbsp;even if&nbsp;a&nbsp;file was XOR-inverted or&nbsp;its blocks were shuffled; Δθ (delta_theta, 0°..180°) spikes when blocks are swapped while ignoring zero-padding.</td>
+              </tr>
+              <tr id="term-stego">
+                <td class="mono">LSB / RS / EOF</td>
+                <td data-i18n="gl_stego">LSB&nbsp;=&nbsp;hiding secret bits in&nbsp;the&nbsp;least-significant bits of&nbsp;pixels or&nbsp;PCM audio; RS&nbsp;=&nbsp;statistical estimate of&nbsp;hidden LSB density (default alarm&nbsp;&gt;=&nbsp;12%); EOF&nbsp;=&nbsp;extra bytes appended after the&nbsp;official end of&nbsp;a&nbsp;PNG, WebP, BMP, WAV, or&nbsp;JPEG file.</td>
+              </tr>
+              <tr id="term-art">
+                <td class="mono">.hqsnap / .hqlog</td>
+                <td data-i18n="gl_art">Portable CRC32-verified binary artifacts without raw file content: .hqsnap is&nbsp;a&nbsp;compact folder integrity &amp;&nbsp;stego snapshot (~100&nbsp;B/file); .hqlog is&nbsp;a&nbsp;crash-safe 96&nbsp;B/window stream telemetry flight recorder. Both open locally in&nbsp;HQ-Inspector.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -546,7 +591,7 @@ ORDER BY dist;</pre>
         </div>
 
         <div class="callout warn">
-          <div class="callout-title" data-i18n="gp_warn_t">Critical Rule: Always pair &amp;? with hq_hamming&nbsp;&lt;=&nbsp;k, and&nbsp;use &amp;? only for&nbsp;k&nbsp;=&nbsp;0..11</div>
+          <div class="callout-title" data-i18n="gp_warn_t">Critical Rule: Always pair &amp;? with hq_hamming &lt;= k, and&nbsp;use &amp;? only for&nbsp;k&nbsp;=&nbsp;0..11</div>
           <div data-i18n="gp_warn_p">The&nbsp;GIN predicate hq_mih_tokens(hash) &amp;? hq_mih_probes(q, k) generates a&nbsp;100% lossless candidate superset; hq_hamming(hash, q) &lt;= k removes out-of-radius candidates. At&nbsp;k&nbsp;&gt;=&nbsp;12 (2,788&nbsp;probes), omit &amp;? and&nbsp;query directly with WHERE hq_hamming(hash, q) &lt;= k.</div>
         </div>
       </section>
@@ -930,7 +975,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
               <tr><td class="mono">0..3</td><td class="mono">0</td><td class="mono">4</td><td class="mono">0.088–0.424 ms (92–446×)</td><td><span class="badge ok" data-i18n="rec_gin">Use &amp;? GIN</span></td></tr>
               <tr><td class="mono">4..7</td><td class="mono">1</td><td class="mono">68</td><td class="mono">1.274–2.096 ms (18.7–36.5×)</td><td><span class="badge ok" data-i18n="rec_gin">Use &amp;? GIN</span></td></tr>
               <tr><td class="mono">8..11</td><td class="mono">2</td><td class="mono">548</td><td class="mono">24.7–30.5 ms (1.5–1.6×)</td><td><span class="badge" data-i18n="rec_gin_lg">Use &amp;? on&nbsp;&gt;=&nbsp;500k rows</span></td></tr>
-              <tr><td class="mono">12..15</td><td class="mono">3</td><td class="mono">2,788</td><td class="mono">8.2 s if &amp;? left in Seq Scan</td><td><span class="badge warn" data-i18n="rec_seq">Direct hq_hamming&nbsp;&lt;=&nbsp;k</span></td></tr>
+              <tr><td class="mono">12..15</td><td class="mono">3</td><td class="mono">2,788</td><td class="mono">8.2 s if &amp;? left in Seq Scan</td><td><span class="badge warn" data-i18n="rec_seq">Direct hq_hamming &lt;= k</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -1018,6 +1063,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         top_home: '←\u00A0Landing',
         g_start: 'Getting Started',
         n_overview: 'Overview &\u00A0Ecosystem',
+        n_glossary: '30-Second Glossary (k, &?, HQS1)',
         n_install: 'Installation (Docker, PGXS, CLI)',
         g_guides: 'How-To Guides',
         n_phash: 'pHash / dHash Deduplication',
@@ -1044,6 +1090,17 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         ov_c3_p: 'SHA-256 verified PR security gate that uploads SARIF 2.1.0 to\u00A0GitHub Security, archives .hqsnap build snapshots, and\u00A0fails on\u00A0newly injected stego/EOF payloads.',
         ov_c4_t: 'HQ-Inspector',
         ov_c4_p: '100% browser-local viewer for\u00A0.hqsnap audits, v1\u00A0→ v2 algebraic diffs, and\u00A0.hqlog entropy timelines (pure-JS DataView + IEEE CRC32, live demos included).',
+        k_gloss: 'Glossary · 30-Second Cheat Sheet',
+        gl_h2: 'Key Terms in\u00A0Plain Language (k, &?, HQS1, RS, EOF)',
+        gl_p: 'Every recurring symbol across SQL queries, CLI flags, and\u00A0benchmarks explained in\u00A0one\u00A0table.',
+        th_term: 'Term',
+        th_plain: 'Plain Meaning &\u00A0Practical Values',
+        gl_k: 'How many bits out\u00A0of\u00A064 may differ between two\u00A0hashes and\u00A0still count as\u00A0a\u00A0match:\u00A0k\u00A0=\u00A00 (exact copy),\u00A0k\u00A0=\u00A03 (resize / re-save),\u00A0k\u00A0=\u00A07 (heavy social compression, watermark, or\u00A0lightly edited text),\u00A0k\u00A0=\u00A00..11 (fast &? GIN zone),\u00A0k\u00A0>=\u00A012 (use direct hq_hamming <= k).',
+        gl_op: 'Fast GIN candidate filter that skips ~99.9% of\u00A0the\u00A0table with 0%\u00A0False Negatives. It\u00A0returns a\u00A0lossless candidate superset, so\u00A0always pair it\u00A0with exact hq_hamming(hash, q) <= k to\u00A0drop out-of-radius rows.',
+        gl_hqs1: 'Fixed 56-byte mathematical fingerprint of\u00A0any binary file: 9\u00A0spherical harmonic coefficients (byte-structure spectrum) + 4D unit quaternion (order of\u00A08-byte blocks).',
+        gl_dinv: 'Two\u00A0complementary distances between HQS1 fingerprints: d_inv stays near 0\u00A0even if\u00A0a\u00A0file was XOR-inverted or\u00A0its blocks were shuffled; Δθ (delta_theta, 0°..180°) spikes when blocks are swapped while ignoring zero-padding.',
+        gl_stego: 'LSB\u00A0=\u00A0hiding secret bits in\u00A0the\u00A0least-significant bits of\u00A0pixels or\u00A0PCM audio; RS\u00A0=\u00A0statistical estimate of\u00A0hidden LSB density (default alarm\u00A0>=\u00A012%); EOF\u00A0=\u00A0extra bytes appended after the\u00A0official end of\u00A0a\u00A0PNG, WebP, BMP, WAV, or\u00A0JPEG file.',
+        gl_art: 'Portable CRC32-verified binary artifacts without raw file content: .hqsnap is\u00A0a\u00A0compact folder integrity &\u00A0stego snapshot (~100\u00A0B/file); .hqlog is\u00A0a\u00A0crash-safe 96\u00A0B/window stream telemetry flight recorder. Both open locally in\u00A0HQ-Inspector.',
         k_install: 'Quickstart · 60 Seconds',
         in_h2: 'Installation &\u00A0Verification',
         in_p: 'Choose Docker for\u00A0an\u00A0instant PostgreSQL\u00A016 sandbox, native PGXS for\u00A0existing PostgreSQL\u00A014–18 servers (Linux / macOS), or\u00A0the\u00A0prebuilt Linux CLI binary.',
@@ -1054,7 +1111,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         k_guide: 'How-To Guide · Media Deduplication',
         gp_h2: 'Exact pHash / dHash Deduplication in\u00A0PostgreSQL',
         gp_p: 'If\u00A0your application already computes 64-bit perceptual hashes (pHash, dHash, or\u00A0aHash) stored as\u00A0bigint, index them transactionally with hq_mih_gin_ops and\u00A0query all\u00A0neighbors within\u00A0k bit flips inside normal ACID transactions.',
-        gp_warn_t: 'Critical Rule: Always pair &? with hq_hamming\u00A0<=\u00A0k, and\u00A0use &? only for\u00A0k\u00A0=\u00A00..11',
+        gp_warn_t: 'Critical Rule: Always pair &? with hq_hamming <= k, and\u00A0use &? only for\u00A0k\u00A0=\u00A00..11',
         gp_warn_p: 'The\u00A0GIN predicate hq_mih_tokens(hash) &? hq_mih_probes(q, k) generates a\u00A0100% lossless candidate superset; hq_hamming(hash, q) <= k removes out-of-radius candidates. At\u00A0k\u00A0>=\u00A012 (2,788\u00A0probes), omit &? and\u00A0query directly with WHERE hq_hamming(hash, q) <= k.',
         k_guide_txt: 'How-To Guide · Text &\u00A0Anti-Spam',
         gs_h2: 'Near-Duplicate Text &\u00A0Anti-Spam with Unicode SimHash',
@@ -1135,7 +1192,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         th_rec: 'Recommendation',
         rec_gin: 'Use &? GIN',
         rec_gin_lg: 'Use &? on\u00A0>=\u00A0500k rows',
-        rec_seq: 'Direct hq_hamming\u00A0<=\u00A0k',
+        rec_seq: 'Direct hq_hamming <= k',
         am_p2: 'Why custom &? instead of\u00A0standard &&? PostgreSQL’s built-in arraycontsel assumes 0.5% selectivity per RHS array element, overestimating a\u00A0548-probe query by\u00A0>100× and\u00A0forcing Seq Scan. Our C RESTRICT estimator models P(match) = 1 - (1 - 1/65536)^M, producing accurate candidate estimates (e.g., 1,037 est. vs\u00A01,009–1,018 actual on\u00A01M uniform rows) so\u00A0PostgreSQL chooses Bitmap Index Scan automatically.',
         am_p3: 'Why does hq_scan ignore multilingual UTF-8 without false alarms? Each 64-bit word maps onto the\u00A04D unit sphere via 4\u00A0hardware POPCNT instructions. True random/encrypted streams sit symmetrically inside the\u00A0inner core (c0 ≈ 0.1998, window E1\u00A0<\u00A00.0025), whereas UTF-8/UTF-16 scripts (Cyrillic, CJK, Arabic, Hindi, European, Emoji) carry a\u00A0non-zero bit-plane dipole that our 13-window contextual dipole gate immediately distinguishes from encryption.',
         k_faq: 'Honest Engineering · Boundaries',
@@ -1157,6 +1214,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         top_home: '←\u00A0На\u00A0главную',
         g_start: 'Быстрый старт',
         n_overview: 'Обзор и\u00A0экосистема',
+        n_glossary: 'Словарь за\u00A030\u00A0сек (k, &?, HQS1)',
         n_install: 'Установка (Docker, PGXS, CLI)',
         g_guides: 'Практические рецепты',
         n_phash: 'Дедупликация фото (pHash / dHash)',
@@ -1183,6 +1241,17 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         ov_c3_p: '4-секундный затвор PR с\u00A0SHA-256 проверкой бинарника, выгрузкой SARIF 2.1.0 во\u00A0вкладку GitHub Security и\u00A0сохранением .hqsnap артефактов.',
         ov_c4_t: 'HQ-Inspector',
         ov_c4_p: '100% локальный браузерный инспектор для\u00A0.hqsnap-аудитов, алгебраических diff v1\u00A0→ v2 и\u00A0таймлайнов энтропии .hqlog (чистый JS DataView + IEEE CRC32).',
+        k_gloss: 'Словарь · Шпаргалка за\u00A030\u00A0секунд',
+        gl_h2: 'Ключевые термины простыми словами (k, &?, HQS1, RS, EOF)',
+        gl_p: 'Все\u00A0основные обозначения из\u00A0SQL-запросов, флагов CLI и\u00A0бенчмарков в\u00A0одной короткой таблице.',
+        th_term: 'Термин',
+        th_plain: 'Простой смысл и\u00A0рабочие значения',
+        gl_k: 'Допуск на\u00A0непохожесть\u00A0— сколько бит из\u00A064 могут отличаться между двумя хэшами, чтобы считать их\u00A0дубликатами:\u00A0k\u00A0=\u00A00 (точная копия),\u00A0k\u00A0=\u00A03 (ресайз или\u00A0пересохранение),\u00A0k\u00A0=\u00A07 (сжатие соцсетью, водяной знак или\u00A0слегка переписанный текст),\u00A0k\u00A0=\u00A00..11 (быстрая зона индекса &?),\u00A0k\u00A0>=\u00A012 (фильтруйте напрямую через hq_hamming <= k).',
+        gl_op: 'Быстрое индексное сито GIN, которое отсекает ~99.9% таблицы с\u00A0гарантией 0%\u00A0пропусков. Оно возвращает полное надмножество кандидатов, поэтому всегда сочетайте его\u00A0с\u00A0точной проверкой hq_hamming(hash, q) <= k.',
+        gl_hqs1: 'Фиксированный 56-байтный математический отпечаток любого бинарного файла: 9\u00A0сферических гармоник (структурный спектр байтов) + единичный 4D-кватернион (порядок 8-байтных блоков).',
+        gl_dinv: 'Две дополняющие метрики сравнения отпечатков HQS1: d_inv остаётся около 0\u00A0даже после XOR-инверсии или\u00A0перемешивания блоков; Δθ (delta_theta, 0°..180°) резко растёт при\u00A0перестановке блоков и\u00A0игнорирует нулевой паддинг.',
+        gl_stego: 'LSB\u00A0— скрытие данных в\u00A0младших битах пикселей или\u00A0PCM-аудио; RS\u00A0— статистическая оценка плотности LSB-вставки (штатный порог тревоги >= 12%); EOF\u00A0— лишние байты, дописанные после официального конца файла PNG, WebP, BMP, WAV или\u00A0JPEG.',
+        gl_art: 'Портативные бинарные артефакты с\u00A0проверкой CRC32 без\u00A0хранения исходных данных: .hqsnap\u00A0— компактный снимок целостности и\u00A0стеганографии папки (~100\u00A0Б/файл); .hqlog\u00A0— потоковый «чёрный ящик» по\u00A096\u00A0Б\u00A0на\u00A0окно. Оба открываются локально в\u00A0HQ-Inspector.',
         k_install: 'Быстрый старт · 60\u00A0секунд',
         in_h2: 'Установка и\u00A0проверка',
         in_p: 'Выберите Docker для\u00A0мгновенной песочницы на\u00A0PostgreSQL\u00A016, нативную сборку PGXS для\u00A0рабочих серверов PostgreSQL\u00A014–18 (Linux / macOS) или\u00A0готовый бинарник CLI под\u00A0Linux.',
@@ -1193,7 +1262,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         k_guide: 'Рецепт · Дедупликация медиа',
         gp_h2: 'Точная дедупликация pHash / dHash в\u00A0PostgreSQL',
         gp_p: 'Если ваш сервис уже\u00A0считает 64-битные перцептивные хэши (pHash, dHash или\u00A0aHash) в\u00A0колонке bigint, проиндексируйте их\u00A0через hq_mih_gin_ops и\u00A0ищите всех соседей в\u00A0радиусе\u00A0k\u00A0бит внутри обычных ACID-транзакций.',
-        gp_warn_t: 'Важное правило: всегда сочетайте &? с\u00A0hq_hamming\u00A0<=\u00A0k\u00A0и\u00A0используйте &? только при\u00A0k\u00A0=\u00A00..11',
+        gp_warn_t: 'Важное правило: всегда сочетайте &? с\u00A0hq_hamming <= k и\u00A0используйте &? только при\u00A0k\u00A0=\u00A00..11',
         gp_warn_p: 'Предикат GIN hq_mih_tokens(hash) &? hq_mih_probes(q, k) даёт 100% полное надмножество кандидатов, а\u00A0hq_hamming(hash, q) <= k отсеивает лишних. При\u00A0k\u00A0>=\u00A012 (2,788\u00A0проб) убирайте &? и\u00A0фильтруйте напрямую через WHERE hq_hamming(hash, q) <= k.',
         k_guide_txt: 'Рецепт · Тексты и\u00A0антиспам',
         gs_h2: 'Поиск почти-дубликатов текстов и\u00A0антиспам на\u00A0Unicode SimHash',
@@ -1274,7 +1343,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         th_rec: 'Рекомендация',
         rec_gin: 'Использовать &? GIN',
         rec_gin_lg: 'Использовать &? от\u00A0500k строк',
-        rec_seq: 'Прямой hq_hamming\u00A0<=\u00A0k',
+        rec_seq: 'Прямой hq_hamming <= k',
         am_p2: 'Зачем свой &? вместо стандартного &&? Встроенный arraycontsel в\u00A0PostgreSQL считает, что\u00A0каждый элемент массива справа даёт 0.5% селективности\u00A0— завышая оценку для\u00A0548\u00A0проб более чем\u00A0в\u00A0100× и\u00A0сбрасывая план в\u00A0Seq Scan. Наш C-оценщик RESTRICT вычисляет P(match) = 1 - (1 - 1/65536)^M (например, 1,037 по\u00A0оценке против 1,009–1,018 по\u00A0факту на\u00A01M\u00A0строк), и\u00A0PostgreSQL сам выбирает Bitmap Index Scan.',
         am_p3: 'Почему hq_scan не\u00A0даёт ложных тревог на\u00A0многоязычном UTF-8? Каждое 64-битное слово проецируется на\u00A0единичную 4D-сферу за\u00A04\u00A0аппаратных POPCNT. Истинно случайный или\u00A0шифрованный шум лежит симметрично внутри ядра (c0 ≈ 0.1998, E1 окна < 0.0025), тогда как\u00A0UTF-8/UTF-16 тексты (кириллица, CJK, арабский, деванагари, европейские языки, эмодзи) создают устойчивый битовый диполь, который отсеивает наш 13-оконный контекстный затвор.',
         k_faq: 'Честная инженерия · Ограничения',
