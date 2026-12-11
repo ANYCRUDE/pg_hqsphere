@@ -160,26 +160,23 @@ cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --
 
 ---
 
-## Структура репозитория
+## Структура репозитория (модульный 5-крейтовый Cargo Workspace)
 
 ```text
-pg_hqsphere/        # Нативное расширение PostgreSQL (PGXS C-шлюз, оператор &?, Dockerfile, SQL-тесты)
-include/            # Автономный заголовок C ABI (hq_sphere.h)
-src/
-├── ffi.rs          # Слой extern "C" (staticlib), питающий pg_hqsphere и внешние биндинги
-├── projection.rs   # Безветвящаяся проекция u64 -> 4D единичный шар за 4 POPCNT
-├── harmonics.rs    # Вещественные сферические гармоники (l = 0, 1, 2), энергии (E0, E1, E2), d_full, d_inv
-├── quaternion.rs   # Некоммутативный аккумулятор Гамильтона (чувствителен к порядку, инвариантен к нулям)
-├── parallel.rs     # Параллельный SIMD-дружественный движок на rayon (чанки 512 КБ, 7.07 ГБ/с)
-├── stream.rs       # Потоковый рентген (O(1) RAM) с 13-оконным дипольным затвором
-├── index.rs        # SphericalLSHIndex<T> (0% FN для малых радиусов k = 1..3)
-├── mih.rs          # Плоский CSR MultiIndexHamming<T> (0% FN для k = 4..15)
-├── simhash.rs      # 64-битный Unicode SimHash (FNV-1a)
-├── extract.rs      # Встроенные экстракторы текста (.docx, .pdf, .rtf, текстовые форматы и код)
-├── search.rs       # Компактный локальный поисковик HQS3 (16 Б/чанк, ленивые сниппеты с диска)
-├── manifest.rs     # Единый манифест ~/.cache/hq-sphere/manifest.json, аудит и очистка кэша
-└── bin/hqs.rs      # Единая CLI-утилита
+pg_hqsphere/          # Нативное расширение PostgreSQL (PGXS C-шлюз, оператор &?, Dockerfile, META.json, сырые EXPLAIN)
+include/              # Автономный заголовок C ABI (hq_sphere.h)
+crates/
+├── hq-core/          # Чистое математическое ядро (1 зависимость: rayon) — 56 Б HQS1, O(1) X-Ray, 0% FN MIH/LSH, SimHash
+├── hq-stego/         # Pure-Rust стегоанализ 6 медиаформатов (PNG, WebP, BMP, WAV, JPEG: LSB + хвосты EOF)
+├── hq-artifact/      # Портативные форматы .hqsnap и .hqlog, аудит (JSON/SARIF 2.1.0), алгебраический diff, SQL-экспорт, HQS3
+├── hq-ffi/           # Слой extern "C" (libhq_sphere.a) без аллокаций — питает pg_hqsphere и внешние биндинги
+└── hqs-cli/          # Автономный CLI-бинарник (`hqs`)
 ```
+
+### Экосистема ANYCRUDE HQ-Sphere
+- **[`ANYCRUDE/pg_hqsphere`](https://github.com/ANYCRUDE/pg_hqsphere)** — флагманское расширение PostgreSQL 14–18, 5-крейтовый Rust/C Workspace и готовые релизные бинарники `hqs` ([лендинг](https://anycrude.github.io/pg_hqsphere/)).
+- **[`ANYCRUDE/hqs-audit-action`](https://github.com/ANYCRUDE/hqs-audit-action)** — готовый GitHub Action (`@v1`) для аудита PR и артефактов на стеганографию/подмену с проверкой SHA-256 и выгрузкой SARIF 2.1.0 (~4 с в CI).
+- **[`ANYCRUDE/hq-inspector`](https://github.com/ANYCRUDE/hq-inspector)** — клиентский веб-инспектор (zero-backend, 100% локально в браузере) для `.hqsnap`, алгебраического diff `v1 → v2` и таймлайнов `.hqlog` ([открыть приложение](https://anycrude.github.io/hq-inspector/)).
 
 Подробная математика, замеры и дорожная карта: [HQ_SPHERE_SPEC.md](HQ_SPHERE_SPEC.md), [RESEARCH_LOG.md](RESEARCH_LOG.md), [ROADMAP.md](ROADMAP.md).
 

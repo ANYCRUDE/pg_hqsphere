@@ -159,26 +159,23 @@ Embed directly into C/C++, Go, Python, DuckDB, or SQLite via [`include/hq_sphere
 
 ---
 
-## Repository Layout
+## Repository Layout (Modular 5-Crate Cargo Workspace)
 
 ```text
-pg_hqsphere/        # Native PostgreSQL PGXS extension (C gateway, SQL opclass &?, Dockerfile, tests)
-include/            # Standalone C ABI header (hq_sphere.h)
-src/
-├── ffi.rs          # extern "C" staticlib boundary powering pg_hqsphere & external bindings
-├── projection.rs   # Branchless 4-POPCNT u64 -> 4D unit ball projection
-├── harmonics.rs    # Real spherical harmonics (l = 0, 1, 2), band energies (E0, E1, E2), d_full, d_inv
-├── quaternion.rs   # Non-commutative Hamilton product accumulator (order-sensitive, zero-padding invariant)
-├── parallel.rs     # SIMD-friendly chunked rayon engine (512 KB chunks, 7.07 GB/s)
-├── stream.rs       # O(1)-RAM sliding-window X-Ray with 13-window contextual dipole gate
-├── index.rs        # SphericalLSHIndex<T> (0% FN for small Hamming radii k = 1..3)
-├── mih.rs          # Flat Inline-Key CSR MultiIndexHamming<T> (0% FN for k = 4..15)
-├── simhash.rs      # 64-bit Unicode-aware SimHash (FNV-1a)
-├── extract.rs      # Built-in text extractors (.docx, .pdf, .rtf, plain text & code)
-├── search.rs       # Compact HQS3 local search engine (16 B/chunk, lazy disk snippets)
-├── manifest.rs     # Unified ~/.cache/hq-sphere/manifest.json registry, audit & prune
-└── bin/hqs.rs      # Unified CLI binary
+pg_hqsphere/          # Native PostgreSQL PGXS extension (C gateway, SQL opclass &?, Dockerfile, META.json, raw EXPLAIN logs)
+include/              # Standalone C ABI header (hq_sphere.h)
+crates/
+├── hq-core/          # Pure mathematical core (1 dep: rayon) — 56B HQS1, O(1) X-Ray, 0% FN MIH/LSH, SimHash
+├── hq-stego/         # Pure-Rust 6-format media LSB + EOF trailer steganalysis (PNG, WebP, BMP, WAV, JPEG)
+├── hq-artifact/      # Portable .hqsnap & .hqlog formats, supply-chain audit (JSON/SARIF 2.1.0), algebraic diff, SQL export, HQS3 search
+├── hq-ffi/           # Zero-allocation extern "C" staticlib (libhq_sphere.a) powering pg_hqsphere & external bindings
+└── hqs-cli/          # Zero-daemon CLI binary (`hqs`)
 ```
+
+### ANYCRUDE HQ-Sphere Ecosystem
+- **[`ANYCRUDE/pg_hqsphere`](https://github.com/ANYCRUDE/pg_hqsphere)** — Flagship PostgreSQL 14–18 extension, 5-crate Rust/C workspace & prebuilt `hqs` binaries ([landing](https://anycrude.github.io/pg_hqsphere/)).
+- **[`ANYCRUDE/hqs-audit-action`](https://github.com/ANYCRUDE/hqs-audit-action)** — Drop-in GitHub Action (`@v1`) for PR supply-chain & media stego auditing with SHA-256 verified binary & SARIF 2.1.0 upload (~4 s CI runtime).
+- **[`ANYCRUDE/hq-inspector`](https://github.com/ANYCRUDE/hq-inspector)** — Zero-backend client-side Web Inspector for `.hqsnap` directory audits, algebraic `v1 → v2` diffs & `.hqlog` stream timelines ([open live app](https://anycrude.github.io/hq-inspector/)).
 
 For full mathematical proofs and empirical logs, see [HQ_SPHERE_SPEC.md](HQ_SPHERE_SPEC.md), [RESEARCH_LOG.md](RESEARCH_LOG.md), and [ROADMAP.md](ROADMAP.md).
 
