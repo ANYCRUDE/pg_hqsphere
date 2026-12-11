@@ -1,0 +1,60 @@
+{
+  "name": "pg_hqsphere",
+  "abstract": "Exact 0% FN 64-bit Hamming/pHash/SimHash GIN index, 56-byte binary fingerprinting, and multi-format media LSB steganalysis for PostgreSQL",
+  "description": "Native PostgreSQL 14-18 PGXS extension backed by the HQ-Sphere Rust/C staticlib engine. Provides an exact 0% false-negative 4x16-bit Multi-Index Hashing GIN operator class (hq_mih_gin_ops, &?) with an analytical RESTRICT selectivity estimator, 56-byte harmonic/quaternion binary structural fingerprinting, O(1)-RAM dipole-gated entropy X-Ray, and multi-format media LSB + EOF trailer steganalysis (PNG, WebP, BMP, WAV PCM, JPEG).",
+  "version": "0.1.0",
+  "maintainer": [
+    "Zhdan Parfenov <zhdan@mac.com>"
+  ],
+  "license": {
+    "agpl_3": "https://github.com/ANYCRUDE/pg_hqsphere/blob/master/LICENSE"
+  },
+  "provides": {
+    "pg_hqsphere": {
+      "abstract": "Exact 0% FN Hamming/pHash GIN index (hq_mih_gin_ops), 56-byte binary fingerprinting, and media steganalysis",
+      "file": "pg_hqsphere--0.1.0.sql",
+      "docfile": "README.md",
+      "version": "0.1.0"
+    }
+  },
+  "prereqs": {
+    "runtime": {
+      "requires": {
+        "PostgreSQL": "14.0.0"
+      }
+    }
+  },
+  "resources": {
+    "homepage": "https://anycrude.github.io/pg_hqsphere/",
+    "bugtracker": {
+      "web": "https://github.com/ANYCRUDE/pg_hqsphere/issues"
+    },
+    "repository": {
+      "url": "https://github.com/ANYCRUDE/pg_hqsphere.git",
+      "web": "https://github.com/ANYCRUDE/pg_hqsphere",
+      "type": "git"
+    }
+  },
+  "generated_by": "Zhdan Parfenov",
+  "meta-spec": {
+    "version": "1.0.0",
+    "url": "https://pgxn.org/meta/spec.txt"
+  },
+  "tags": [
+    "postgresql",
+    "gin",
+    "hamming",
+    "phash",
+    "simhash",
+    "perceptual hash",
+    "deduplication",
+    "steganography",
+    "fingerprint",
+    "rust"
+  ],
+  "no_index": {
+    "directory": [
+      "sql"
+    ]
+  }
+}

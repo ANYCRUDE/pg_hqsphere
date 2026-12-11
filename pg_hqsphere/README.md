@@ -100,6 +100,17 @@ Standard `int4[] && int4[]` uses PostgreSQL's `arraycontsel`, which assumes 0.5%
 - **`&?` GIN MIH `k = 7`:** **`0.226 ms`** (**16.8× faster**, est `104` vs actual `106`)
 - **`&?` Prepared Generic `k = 11`:** **`3.766 ms`** (auto `Bitmap Index Scan`, est `833` vs actual `789`)
 
+### 1,000,000 Skewed / Clustered Media-Like Hashes + Raw `EXPLAIN (ANALYZE, BUFFERS)`
+
+Real-world media tables have hot viral duplicate clusters alongside a long tail of unique uploads. Our reproducible [`sql/bench_skewed_and_1m.sql`](sql/bench_skewed_and_1m.sql) benchmark tests **500 viral clusters** (~400 near-duplicates each, `0..5` bit flips) + **50,000 medium clusters** + **500,000 unique hashes** (`42 MB` table, **`36 MB`** GIN index built in `3.32 s`, bidirectional `EXCEPT` = `0` discrepancies):
+
+- `Seq Scan` baseline (`k = 7`): `39.253 ms` (`5,406` buffers)
+- **Long-tail rare photo:** `k = 3` → **`0.088 ms`** (**446×**), `k = 7` → **`1.415 ms`** (**27.7×**)
+- **Viral hot cluster (~400 near-dups):** `k = 3` → **`0.424 ms`** (**92.6×**, 293 matches), `k = 7` → **`2.096 ms`** (**18.7×**, 400 matches)
+- **Boundary at `k >= 12`:** Full raw `EXPLAIN (ANALYZE, BUFFERS)` plans for uniform, skewed, and the `k = 12` (2,788-probe) crossover are archived verbatim in **[`BENCHMARKS_RAW.md`](BENCHMARKS_RAW.md)**.
+
+> **PGXN Packaging:** [`META.json`](META.json) follows PGXN meta-spec v1.0.0. Because `pg_hqsphere` statically links the parent Rust crate (`libhq_sphere.a`), a PGXN upload tarball must bundle the repository root (`Cargo.toml`, `Cargo.lock`, `src/`, `include/`, and `pg_hqsphere/`) or a pre-vendored source archive.
+
 ---
 
 ## SQL API Reference

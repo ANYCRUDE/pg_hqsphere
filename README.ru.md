@@ -63,7 +63,7 @@ SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
        hq_delta_theta(hq_fingerprint(blob_a), hq_fingerprint(blob_b)) AS deg;
 ```
 
-Полная документация SQL и регрессионный тест: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
+Полная документация SQL, сырые планы `EXPLAIN (ANALYZE, BUFFERS)` (1 млн равномерных + кластеризованных хэшей) и регрессионные тесты: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/BENCHMARKS_RAW.md`](pg_hqsphere/BENCHMARKS_RAW.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
 
 ---
 

@@ -62,7 +62,7 @@ SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
        hq_delta_theta(hq_fingerprint(blob_a), hq_fingerprint(blob_b)) AS deg;
 ```
 
-Full SQL reference & verification suite: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
+Full SQL reference, raw `EXPLAIN (ANALYZE, BUFFERS)` plans (uniform + skewed 1M clusters), and verification suite: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/BENCHMARKS_RAW.md`](pg_hqsphere/BENCHMARKS_RAW.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
 
 ---
 
