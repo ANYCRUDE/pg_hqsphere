@@ -407,17 +407,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
-name = "hq-sphere"
-version = "0.1.0"
+name = "hq-artifact"
+version = "0.2.0-dev"
 dependencies = [
- "clap",
- "image-webp",
+ "hq-core",
+ "hq-stego",
  "pdf-extract",
  "png",
  "rayon",
  "serde",
  "serde_json",
  "zip",
+]
+
+[[package]]
+name = "hq-core"
+version = "0.2.0-dev"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
+name = "hq-ffi"
+version = "0.2.0-dev"
+dependencies = [
+ "hq-core",
+ "hq-stego",
+ "png",
+]
+
+[[package]]
+name = "hq-stego"
+version = "0.2.0-dev"
+dependencies = [
+ "image-webp",
+ "png",
+]
+
+[[package]]
+name = "hqs-cli"
+version = "0.2.0-dev"
+dependencies = [
+ "clap",
+ "hq-artifact",
+ "hq-core",
+ "hq-stego",
+ "serde_json",
 ]
 
 [[package]]

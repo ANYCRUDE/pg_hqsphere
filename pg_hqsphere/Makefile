@@ -22,6 +22,6 @@ PGXS := $(shell $(PG_CONFIG) --pgxs)
 include $(PGXS)
 
 $(HQ_LIB):
-	cd $(HQ_ROOT) && cargo build --release --lib
+	cd $(HQ_ROOT) && cargo build --release -p hq-ffi
 
 $(MODULE_big)$(DLSUFFIX): $(HQ_LIB)

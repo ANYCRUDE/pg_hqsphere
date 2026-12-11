@@ -24,7 +24,7 @@ Prerequisites: Rust (`cargo`), C compiler (`clang`/`gcc`), PostgreSQL server dev
 
 ```bash
 # From the repository root:
-cargo build --release --lib
+cargo build --release -p hq-ffi
 make -C pg_hqsphere
 make -C pg_hqsphere install
 ```

@@ -28,7 +28,7 @@ docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16
 
 ### Option B: Build from Source (PGXS, PostgreSQL 14–18 on macOS / Linux)
 ```bash
-cargo build --release --lib
+cargo build --release -p hq-ffi
 make -C pg_hqsphere
 make -C pg_hqsphere install
 ```

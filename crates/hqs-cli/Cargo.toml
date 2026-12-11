@@ -1,0 +1,21 @@
+[package]
+name = "hqs-cli"
+description = "Zero-daemon CLI (hqs) for HQ-Sphere binary fingerprinting, streaming X-Ray, media steganalysis, .hqsnap snapshots/audit/diff, and HQS3 SimHash search"
+keywords = ["cli", "forensics", "steganography", "supply-chain", "simhash"]
+categories = ["command-line-utilities", "development-tools"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "hqs"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+hq-artifact = { path = "../hq-artifact" }
+hq-core = { path = "../hq-core" }
+hq-stego = { path = "../hq-stego" }
+serde_json = "1"

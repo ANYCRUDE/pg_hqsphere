@@ -1,0 +1,14 @@
+[package]
+name = "hq-stego"
+description = "Pure-Rust multi-format media LSB steganalysis (RS + Chi-Square PoV) and deterministic EOF trailer detection for PNG, WebP, BMP, WAV PCM, and JPEG"
+keywords = ["steganography", "forensics", "png", "webp", "security"]
+categories = ["multimedia::images", "multimedia::audio", "algorithms"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+image-webp = "0.2"
+png = "0.18"

@@ -1,0 +1,24 @@
+//! HQ-Sphere portable binary artifacts (`.hqsnap`), supply-chain audit (JSON / SARIF 2.1.0),
+//! algebraic structural diffing, PostgreSQL export, document extractors, and compact `HQS3`
+//! SimHash CSR-MIH local search.
+
+pub mod extract;
+pub mod manifest;
+pub mod search;
+pub mod snapshot;
+
+pub use manifest::{
+    audit_cache_in, default_cache_dir, fast_cache_file_in, manifest_path_in, prune_cache_in,
+    record_cached_index, CacheAuditReport, CacheIndexKind, CacheOrphan, CachedIndexEntry,
+    PruneReport, StorageManifest, MANIFEST_SCHEMA_VERSION,
+};
+pub use search::{
+    chunk_text, collect_supported_files, format_snippet, read_snippet_from_disk, should_skip_dir,
+    DocRef, IndexStats, LocalSearchIndex, SearchResult, DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS,
+};
+pub use snapshot::{
+    audit_report_to_sarif, audit_snapshot, build_snapshot, crc32_ieee, decode_snapshot,
+    diff_snapshots, encode_snapshot, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot,
+    save_snapshot, AuditFinding, AuditReport, DiffEntry, DiffKind, FindingKind, Severity, Snapshot,
+    SnapshotDiff, SnapshotEntry, SnapshotOptions, HQSNAP_MAGIC, HQSNAP_VERSION,
+};

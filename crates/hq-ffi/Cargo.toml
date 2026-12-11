@@ -1,0 +1,21 @@
+[package]
+name = "hq-ffi"
+description = "Zero-allocation C ABI staticlib (libhq_sphere.a) powering pg_hqsphere (PostgreSQL 14-18) and language/DB bindings (DuckDB, SQLite, Go, Python, C++)"
+keywords = ["postgresql", "ffi", "c-abi", "hamming", "steganography"]
+categories = ["database", "external-ffi-bindings"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "hq_sphere"
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+hq-core = { path = "../hq-core" }
+hq-stego = { path = "../hq-stego" }
+
+[dev-dependencies]
+png = "0.18"

@@ -28,11 +28,11 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 
 WORKDIR /build
 COPY Cargo.toml Cargo.lock* ./
-COPY src ./src
+COPY crates ./crates
 COPY include ./include
 COPY pg_hqsphere ./pg_hqsphere
 
-RUN cargo build --release --lib \
+RUN cargo build --release -p hq-ffi \
     && make -C pg_hqsphere \
     && make -C pg_hqsphere install
 

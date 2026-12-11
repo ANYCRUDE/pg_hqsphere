@@ -2214,7 +2214,7 @@ docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:pg16 .
 docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16
 
 # Option B: Native PGXS build (PostgreSQL 14–18 on macOS / Linux)
-cargo build --release --lib
+cargo build --release -p hq-ffi
 make -C pg_hqsphere &amp;&amp; make -C pg_hqsphere install
 
 # Verify 0% FN &amp; 100k-row benchmarks in live PostgreSQL:

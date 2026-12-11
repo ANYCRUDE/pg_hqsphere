@@ -1,0 +1,13 @@
+[package]
+name = "hq-core"
+description = "HQ-Sphere mathematical core: 7+ GB/s 56-byte harmonic/quaternion fingerprinting, O(1) dipole-gated streaming X-Ray, and 0% FN MIH/LSH indexing"
+keywords = ["binary-analysis", "hamming", "phash", "simhash", "lsh"]
+categories = ["algorithms", "cryptography", "science"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+rayon = "1.10"

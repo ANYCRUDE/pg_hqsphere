@@ -29,7 +29,7 @@ docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16
 
 ### Вариант B: Сборка из исходников (PGXS, PostgreSQL 14–18 на macOS / Linux)
 ```bash
-cargo build --release --lib
+cargo build --release -p hq-ffi
 make -C pg_hqsphere
 make -C pg_hqsphere install
 ```
