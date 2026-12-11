@@ -6,11 +6,13 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use hq_sphere::{
-    audit_cache_in, default_cache_dir, manifest_path_in, process_bytes_parallel, prune_cache_in,
-    scan_media_bytes, simhash_64, HQEngine, HQFingerprint, HQStreamAnalyzer, LocalSearchIndex,
-    MediaFormat, DEFAULT_WINDOW_SIZE,
+    audit_cache_in, audit_report_to_sarif, audit_snapshot, build_snapshot, default_cache_dir,
+    diff_snapshots, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot, manifest_path_in,
+    process_bytes_parallel, prune_cache_in, save_snapshot, scan_media_bytes, simhash_64, DiffKind,
+    HQEngine, HQFingerprint, HQStreamAnalyzer, LocalSearchIndex, MediaFormat, Severity,
+    SnapshotOptions, DEFAULT_WINDOW_SIZE,
 };
 
 const HELP_AFTER_TEXT: &str = "\
@@ -19,28 +21,29 @@ STORAGE & MANIFEST (~/.cache/hq-sphere/):
   idx_<fnv1a>.hqs      Compact SimHash CSR-MIH indexes (HQS3, ~16 B/chunk, lazy disk snippets)
 
 PRIVACY:
-  .hqs archives never store document text — only file paths, byte offsets, and 64-bit SimHash
-  keys. Snippets are read directly from disk on demand.
+  .hqs & .hqsnap archives never store raw document/file text — only paths, sizes, 56-byte HQS1
+  fingerprints, 64-bit SimHash keys, and compact anomaly telemetry.
 
 EXAMPLES:
+  hqs snapshot ./repo --out v1.hqsnap              # Compact CRC32-verified directory integrity snapshot
+  hqs audit ./repo --sarif > hqs.sarif             # Supply-chain & stego audit (JSON / SARIF 2.1.0)
+  hqs diff v1.hqsnap v2.hqsnap --strict            # Algebraic diff (XOR, block swaps, new stego alerts)
+  hqs export v1.hqsnap --format sql | psql         # Ingest snapshot directly into PostgreSQL pg_hqsphere
   hqs fingerprint --parallel large.bin             # 56-byte harmonic + quaternion fingerprint (7+ GB/s)
-  hqs compare --parallel file_a.bin file_b.bin     # Structural (d_inv) & order (delta_theta) diff
-  hqs scan suspicious.bin                          # Streaming X-Ray: segments, dipole gate & anomalies
-  hqs index ~/Code --out code.hqs                  # Build compact HQS3 SimHash CSR-MIH index
-  hqs search code.hqs \"POPCNT projection\" --ext rs # Exact 0% FN Hamming search filtered by extension
-  hqs cache status                                 # Inspect manifest.json, cached folders & legacy files
-  hqs cache prune                                  # Remove orphaned/legacy cache files";
+  hqs scan --media photo.webp                      # Auto-detect LSB stego & EOF trailers (6 formats)
+  hqs index ~/Code --out code.hqs                  # Build compact HQS3 SimHash CSR-MIH index";
 
 #[derive(Parser, Debug)]
 #[command(
     name = "hqs",
     version,
-    about = "HQ-Sphere: 7+ GB/s binary structural fingerprinting, streaming X-Ray & 0% FN SimHash search",
+    about = "HQ-Sphere: 7+ GB/s binary fingerprinting, supply-chain snapshots/audit, media stego & 0% FN search",
     long_about = "HQ-Sphere (Harmonic Quaternion Sphere)\n\n\
         High-speed local binary intelligence & search engine in a single zero-daemon binary:\n  \
-        1. Binary X-Ray & Fingerprinting  (fingerprint, compare, scan)\n  \
-        2. Compact SimHash CSR-MIH Search (index, search)\n  \
-        3. Cache & Manifest Registry      (cache)",
+        1. Integrity Snapshots & Audit    (snapshot, audit, diff, export)\n  \
+        2. Binary X-Ray & Media Stego     (fingerprint, compare, scan)\n  \
+        3. Compact SimHash CSR-MIH Search (index, search)\n  \
+        4. Cache & Manifest Registry      (cache)",
     after_help = HELP_AFTER_TEXT,
     after_long_help = HELP_AFTER_TEXT,
 )]
@@ -51,6 +54,14 @@ struct Cli {
 
     #[command(subcommand)]
     command: Commands,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+enum ExportFormat {
+    /// Newline-delimited JSON (one file entry per line).
+    Jsonl,
+    /// Ready-to-run PostgreSQL SQL (CREATE TABLE + INSERT for pg_hqsphere).
+    Sql,
 }
 
 #[derive(Subcommand, Debug)]
@@ -120,6 +131,55 @@ enum Commands {
     Cache {
         #[command(subcommand)]
         action: Option<CacheAction>,
+    },
+    /// Build a compact CRC32-verified `.hqsnap` integrity & stego snapshot of a directory tree.
+    Snapshot {
+        /// Directory to scan in parallel.
+        dir: PathBuf,
+        /// Output `.hqsnap` file path.
+        #[arg(long, default_value = "snapshot.hqsnap")]
+        out: PathBuf,
+        /// Print summary as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Audit a directory or saved `.hqsnap` file for LSB stego, EOF trailers, and embedded anomalies.
+    Audit {
+        /// Directory path or `.hqsnap` archive path.
+        target: PathBuf,
+        /// Output structured JSON report.
+        #[arg(long)]
+        json: bool,
+        /// Output SARIF 2.1.0 JSON for GitHub Code Scanning / CI security tabs.
+        #[arg(long)]
+        sarif: bool,
+        /// Exit with code 2 if any High-severity findings are detected (for CI/CD gates).
+        #[arg(long)]
+        strict: bool,
+    },
+    /// Algebraic structural & security diff between two `.hqsnap` snapshots (XOR, block swaps, new alerts).
+    Diff {
+        /// Baseline `.hqsnap` snapshot.
+        old: PathBuf,
+        /// Target `.hqsnap` snapshot.
+        new: PathBuf,
+        /// Output structured JSON diff.
+        #[arg(long)]
+        json: bool,
+        /// Exit with code 2 if any new security alerts were introduced.
+        #[arg(long)]
+        strict: bool,
+    },
+    /// Export a `.hqsnap` snapshot to JSONL or ready-to-run PostgreSQL SQL (`pg_hqsphere`).
+    Export {
+        /// Path to the `.hqsnap` snapshot.
+        snapshot: PathBuf,
+        /// Output format (`jsonl` or `sql`).
+        #[arg(long, value_enum, default_value_t = ExportFormat::Jsonl)]
+        format: ExportFormat,
+        /// Target PostgreSQL table name (when `--format sql`).
+        #[arg(long, default_value = "hq_snapshots")]
+        table: String,
     },
 }
 
@@ -480,29 +540,240 @@ fn cmd_cache(action: Option<CacheAction>) -> Result<(), String> {
     }
 }
 
+fn cmd_snapshot(dir: &Path, out: &Path, json_out: bool) -> Result<ExitCode, String> {
+    let started = Instant::now();
+    let snap = build_snapshot(dir, &SnapshotOptions::default())
+        .map_err(|e| format!("failed to snapshot '{}': {e}", dir.display()))?;
+    let written = save_snapshot(&snap, out)
+        .map_err(|e| format!("failed to write snapshot '{}': {e}", out.display()))?;
+    let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let alerts = snap
+        .entries
+        .iter()
+        .filter(|e| e.has_security_alert())
+        .count();
+
+    if json_out {
+        let payload = serde_json::json!({
+            "root_label": snap.root_label,
+            "files": snap.entries.len(),
+            "total_bytes": snap.total_bytes,
+            "snapshot_path": out.display().to_string(),
+            "snapshot_bytes": written,
+            "bytes_per_file": if snap.entries.is_empty() { 0.0 } else { written as f64 / snap.entries.len() as f64 },
+            "security_alerts": alerts,
+            "elapsed_ms": elapsed_ms,
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Snapshot: {} ({} files, {})",
+            dir.display(),
+            snap.entries.len(),
+            fmt_bytes(snap.total_bytes)
+        );
+        println!(
+            "Output:   {} ({}, {:.1} B/file) in {:.1} ms",
+            out.display(),
+            fmt_bytes(written as u64),
+            if snap.entries.is_empty() {
+                0.0
+            } else {
+                written as f64 / snap.entries.len() as f64
+            },
+            elapsed_ms
+        );
+        if alerts > 0 {
+            println!(
+                "Alerts:   {} file(s) with security anomalies — run `hqs audit {}` for details.",
+                alerts,
+                out.display()
+            );
+        } else {
+            println!("Alerts:   0 security anomalies detected.");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_audit(
+    target: &Path,
+    json_out: bool,
+    sarif_out: bool,
+    strict: bool,
+) -> Result<ExitCode, String> {
+    let snap = if target.is_dir() {
+        build_snapshot(target, &SnapshotOptions::default())
+            .map_err(|e| format!("failed to scan directory '{}': {e}", target.display()))?
+    } else {
+        load_snapshot(target)
+            .map_err(|e| format!("failed to load snapshot '{}': {e}", target.display()))?
+    };
+
+    let report = audit_snapshot(&snap);
+
+    if sarif_out {
+        let sarif = audit_report_to_sarif(&report);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&sarif).map_err(|e| e.to_string())?
+        );
+    } else if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Audit: {} ({} files, {}, {} skipped)",
+            report.root_label,
+            report.files_scanned,
+            fmt_bytes(report.total_bytes),
+            report.files_skipped
+        );
+        println!(
+            "Findings: {} High, {} Medium",
+            report.high_count, report.medium_count
+        );
+        if report.findings.is_empty() {
+            println!("  [OK] No steganography, EOF trailer, or embedded payload anomalies found.");
+        } else {
+            println!("{}", "-".repeat(96));
+            for f in &report.findings {
+                let sev = match f.severity {
+                    Severity::High => "HIGH  ",
+                    Severity::Medium => "MEDIUM",
+                    Severity::Info => "INFO  ",
+                };
+                println!("  [{sev}] {}  {} — {}", f.rule_id, f.rel_path, f.message);
+            }
+        }
+    }
+
+    if strict && report.high_count > 0 {
+        Ok(ExitCode::from(2))
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
+fn cmd_diff(
+    old_path: &Path,
+    new_path: &Path,
+    json_out: bool,
+    strict: bool,
+) -> Result<ExitCode, String> {
+    let old_snap = load_snapshot(old_path)
+        .map_err(|e| format!("failed to load baseline '{}': {e}", old_path.display()))?;
+    let new_snap = load_snapshot(new_path)
+        .map_err(|e| format!("failed to load target '{}': {e}", new_path.display()))?;
+    let diff = diff_snapshots(&old_snap, &new_snap);
+
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&diff).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Diff: {} -> {} | unchanged={} added={} removed={} changed={} new_alerts={}",
+            diff.old_label,
+            diff.new_label,
+            diff.unchanged_count,
+            diff.added_count,
+            diff.removed_count,
+            diff.changed_count,
+            diff.new_security_alerts
+        );
+        if diff.changes.is_empty() {
+            println!("  [OK] Snapshots are structurally identical.");
+        } else {
+            println!("{}", "-".repeat(96));
+            for c in &diff.changes {
+                let tag = match c.kind {
+                    DiffKind::NewSecurityAlert => "ALERT  ",
+                    DiffKind::XorObfuscated => "XOR_OBF",
+                    DiffKind::BlockReordered => "REORDER",
+                    DiffKind::Modified => "MOD    ",
+                    DiffKind::Added => "ADD    ",
+                    DiffKind::Removed => "DEL    ",
+                };
+                println!("  [{tag}] {} — {}", c.rel_path, c.detail);
+            }
+        }
+    }
+
+    if strict && diff.new_security_alerts > 0 {
+        Ok(ExitCode::from(2))
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
+fn cmd_export(path: &Path, format: ExportFormat, table: &str) -> Result<ExitCode, String> {
+    let snap = load_snapshot(path)
+        .map_err(|e| format!("failed to load snapshot '{}': {e}", path.display()))?;
+    match format {
+        ExportFormat::Jsonl => {
+            let text = export_snapshot_jsonl(&snap).map_err(|e| e.to_string())?;
+            print!("{text}");
+        }
+        ExportFormat::Sql => {
+            let sql = export_snapshot_pg_sql(&snap, table);
+            print!("{sql}");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let result = match cli.command {
-        Commands::Fingerprint { file } => cmd_fingerprint(&file, cli.parallel),
-        Commands::Compare { file_a, file_b } => cmd_compare(&file_a, &file_b, cli.parallel),
+    let result: Result<ExitCode, String> = match cli.command {
+        Commands::Fingerprint { file } => {
+            cmd_fingerprint(&file, cli.parallel).map(|()| ExitCode::SUCCESS)
+        }
+        Commands::Compare { file_a, file_b } => {
+            cmd_compare(&file_a, &file_b, cli.parallel).map(|()| ExitCode::SUCCESS)
+        }
         Commands::Scan {
             file,
             window,
             media,
-        } => cmd_scan(&file, window, media),
-        Commands::Index { dir, out } => cmd_index(&dir, &out),
+        } => cmd_scan(&file, window, media).map(|()| ExitCode::SUCCESS),
+        Commands::Index { dir, out } => cmd_index(&dir, &out).map(|()| ExitCode::SUCCESS),
         Commands::Search {
             index,
             query,
             max_k,
             top,
             ext,
-        } => cmd_search(&index, &query, max_k, top, ext.as_deref()),
-        Commands::Cache { action } => cmd_cache(action),
+        } => cmd_search(&index, &query, max_k, top, ext.as_deref()).map(|()| ExitCode::SUCCESS),
+        Commands::Cache { action } => cmd_cache(action).map(|()| ExitCode::SUCCESS),
+        Commands::Snapshot { dir, out, json } => cmd_snapshot(&dir, &out, json),
+        Commands::Audit {
+            target,
+            json,
+            sarif,
+            strict,
+        } => cmd_audit(&target, json, sarif, strict),
+        Commands::Diff {
+            old,
+            new,
+            json,
+            strict,
+        } => cmd_diff(&old, &new, json, strict),
+        Commands::Export {
+            snapshot,
+            format,
+            table,
+        } => cmd_export(&snapshot, format, &table),
     };
 
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(msg) => {
             eprintln!("error: {msg}");
             ExitCode::FAILURE

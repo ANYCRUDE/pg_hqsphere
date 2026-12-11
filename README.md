@@ -139,6 +139,12 @@ cargo build --release
 ./target/release/hqs scan firmware_or_archive.bin
 ./target/release/hqs scan --media suspicious_photo.webp
 
+# Portable .hqsnap directory snapshots, supply-chain audit (JSON / SARIF 2.1.0), algebraic diff & Postgres SQL export
+./target/release/hqs snapshot ./repo --out v1.hqsnap
+./target/release/hqs audit ./repo --sarif --strict > hqs.sarif
+./target/release/hqs diff v1.hqsnap v2.hqsnap --strict
+./target/release/hqs export v1.hqsnap --format sql | psql -d postgres
+
 # Compact HQS3 SimHash CSR-MIH index & search (.docx, .pdf, .rtf, .md, code)
 ./target/release/hqs index ~/Projects --out projects.hqs
 ./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs

@@ -11,6 +11,7 @@ pub mod projection;
 pub mod quaternion;
 pub mod search;
 pub mod simhash;
+pub mod snapshot;
 pub mod steganalysis;
 pub mod stream;
 
@@ -38,6 +39,12 @@ pub use search::{
     DocRef, IndexStats, LocalSearchIndex, SearchResult, DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS,
 };
 pub use simhash::{fnv1a_64, hamming_distance, simhash_64};
+pub use snapshot::{
+    audit_report_to_sarif, audit_snapshot, build_snapshot, crc32_ieee, decode_snapshot,
+    diff_snapshots, encode_snapshot, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot,
+    save_snapshot, AuditFinding, AuditReport, DiffEntry, DiffKind, FindingKind, Severity, Snapshot,
+    SnapshotDiff, SnapshotEntry, SnapshotOptions, HQSNAP_MAGIC, HQSNAP_VERSION,
+};
 pub use steganalysis::{scan_media_bytes, MediaFormat, MediaStegoReport};
 pub use stream::{
     HQStreamAnalyzer, ScanReport, Segment, SegmentType, WindowMetrics, DEFAULT_WINDOW_SIZE,
