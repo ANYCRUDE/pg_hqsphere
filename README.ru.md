@@ -146,6 +146,10 @@ cargo build --release
 ./target/release/hqs diff v1.hqsnap v2.hqsnap --strict
 ./target/release/hqs export v1.hqsnap --format sql | psql -d postgres
 
+# Потоковый мониторинг трафика/логов -> append-only .hqlog (96 Б/окно, CRC32 на каждую запись)
+cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --strict
+./target/release/hqs export traffic.hqlog --format sql | psql -d postgres
+
 # Компактный индекс HQS3 SimHash CSR-MIH (.docx, .pdf, .rtf, .md, код)
 ./target/release/hqs index ~/Projects --out projects.hqs
 ./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs

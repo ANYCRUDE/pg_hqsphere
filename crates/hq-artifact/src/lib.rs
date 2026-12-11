@@ -6,6 +6,7 @@ pub mod extract;
 pub mod manifest;
 pub mod search;
 pub mod snapshot;
+pub mod streamlog;
 
 pub use manifest::{
     audit_cache_in, default_cache_dir, fast_cache_file_in, manifest_path_in, prune_cache_in,
@@ -21,4 +22,10 @@ pub use snapshot::{
     diff_snapshots, encode_snapshot, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot,
     save_snapshot, AuditFinding, AuditReport, DiffEntry, DiffKind, FindingKind, Severity, Snapshot,
     SnapshotDiff, SnapshotEntry, SnapshotOptions, HQSNAP_MAGIC, HQSNAP_VERSION,
+};
+pub use streamlog::{
+    export_stream_log_jsonl, export_stream_log_pg_sql, read_stream_log, source_tag_u32,
+    watch_reader, StreamLogRecord, StreamLogWriter, WatchSummary, ALERT_EMBEDDED_ANOMALY,
+    ALERT_ENCRYPTION_BURST, ALERT_STRUCTURAL_SHIFT, DEFAULT_WATCH_CHUNK_BYTES, HQSLOG_HEADER_SIZE,
+    HQSLOG_MAGIC, HQSLOG_RECORD_SIZE, HQSLOG_VERSION,
 };

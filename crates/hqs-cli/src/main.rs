@@ -2,6 +2,7 @@
 //! zero-false-negative SimHash CSR-MIH search, and storage manifest management.
 
 use std::fs::{self, File};
+use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
@@ -9,8 +10,10 @@ use std::time::Instant;
 use clap::{Parser, Subcommand, ValueEnum};
 use hq_artifact::{
     audit_cache_in, audit_report_to_sarif, audit_snapshot, build_snapshot, default_cache_dir,
-    diff_snapshots, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot, manifest_path_in,
-    prune_cache_in, save_snapshot, DiffKind, LocalSearchIndex, Severity, SnapshotOptions,
+    diff_snapshots, export_snapshot_jsonl, export_snapshot_pg_sql, export_stream_log_jsonl,
+    export_stream_log_pg_sql, load_snapshot, manifest_path_in, prune_cache_in, read_stream_log,
+    save_snapshot, watch_reader, DiffKind, LocalSearchIndex, Severity, SnapshotOptions,
+    StreamLogWriter, HQSLOG_MAGIC, HQSNAP_MAGIC,
 };
 use hq_core::{
     process_bytes_parallel, simhash_64, HQEngine, HQFingerprint, HQStreamAnalyzer,
@@ -173,16 +176,39 @@ enum Commands {
         #[arg(long)]
         strict: bool,
     },
-    /// Export a `.hqsnap` snapshot to JSONL or ready-to-run PostgreSQL SQL (`pg_hqsphere`).
+    /// Export a `.hqsnap` or `.hqlog` artifact to JSONL or ready-to-run PostgreSQL SQL (`pg_hqsphere`).
     Export {
-        /// Path to the `.hqsnap` snapshot.
+        /// Path to the `.hqsnap` or `.hqlog` file (auto-detected by magic header).
         snapshot: PathBuf,
         /// Output format (`jsonl` or `sql`).
         #[arg(long, value_enum, default_value_t = ExportFormat::Jsonl)]
         format: ExportFormat,
         /// Target PostgreSQL table name (when `--format sql`).
-        #[arg(long, default_value = "hq_snapshots")]
-        table: String,
+        #[arg(long)]
+        table: Option<String>,
+    },
+    /// Watch a live byte stream (stdin, pipe, or file) for encryption bursts, shifts & embedded anomalies.
+    Watch {
+        /// Optional input file/pipe path (omit or pass `-` to read from stdin).
+        input: Option<PathBuf>,
+        /// Optional append-only `.hqlog` file path (96 B/window, per-record CRC32).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Analysis window size in KiB (default: 64 KiB).
+        #[arg(long, default_value_t = 64)]
+        chunk_kb: usize,
+        /// Source label hashed into `source_hash` (default: `stdin` or file name).
+        #[arg(long)]
+        source: Option<String>,
+        /// Emit one JSON object per window (JSONL).
+        #[arg(long)]
+        jsonl: bool,
+        /// Print only windows that triggered an alert.
+        #[arg(long)]
+        alerts_only: bool,
+        /// Exit with code 2 if any high-priority alert (encryption burst or embedded anomaly) occurred.
+        #[arg(long)]
+        strict: bool,
     },
 }
 
@@ -716,20 +742,127 @@ fn cmd_diff(
     }
 }
 
-fn cmd_export(path: &Path, format: ExportFormat, table: &str) -> Result<ExitCode, String> {
-    let snap = load_snapshot(path)
-        .map_err(|e| format!("failed to load snapshot '{}': {e}", path.display()))?;
-    match format {
-        ExportFormat::Jsonl => {
-            let text = export_snapshot_jsonl(&snap).map_err(|e| e.to_string())?;
-            print!("{text}");
+fn cmd_export(path: &Path, format: ExportFormat, table: Option<&str>) -> Result<ExitCode, String> {
+    let mut magic = [0u8; 8];
+    File::open(path)
+        .and_then(|mut f| f.read_exact(&mut magic))
+        .map_err(|e| format!("failed to read header of '{}': {e}", path.display()))?;
+
+    if &magic == HQSNAP_MAGIC {
+        let snap = load_snapshot(path)
+            .map_err(|e| format!("failed to load snapshot '{}': {e}", path.display()))?;
+        match format {
+            ExportFormat::Jsonl => {
+                let text = export_snapshot_jsonl(&snap).map_err(|e| e.to_string())?;
+                print!("{text}");
+            }
+            ExportFormat::Sql => {
+                let sql = export_snapshot_pg_sql(&snap, table.unwrap_or("hq_snapshots"));
+                print!("{sql}");
+            }
         }
-        ExportFormat::Sql => {
-            let sql = export_snapshot_pg_sql(&snap, table);
-            print!("{sql}");
+        Ok(ExitCode::SUCCESS)
+    } else if &magic == HQSLOG_MAGIC {
+        let records = read_stream_log(path)
+            .map_err(|e| format!("failed to load stream log '{}': {e}", path.display()))?;
+        match format {
+            ExportFormat::Jsonl => {
+                let text = export_stream_log_jsonl(&records).map_err(|e| e.to_string())?;
+                print!("{text}");
+            }
+            ExportFormat::Sql => {
+                let sql = export_stream_log_pg_sql(&records, table.unwrap_or("hq_stream_logs"));
+                print!("{sql}");
+            }
         }
+        Ok(ExitCode::SUCCESS)
+    } else {
+        Err(format!(
+            "unsupported artifact magic in '{}' (expected HQSNAP01 or HQSLOG01)",
+            path.display()
+        ))
     }
-    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_watch(
+    input: Option<&Path>,
+    out: Option<&Path>,
+    chunk_kb: usize,
+    source: Option<&str>,
+    jsonl: bool,
+    alerts_only: bool,
+    strict: bool,
+) -> Result<ExitCode, String> {
+    let chunk_bytes = chunk_kb.max(1) * 1024;
+    let use_stdin = match input {
+        None => true,
+        Some(p) => p == Path::new("-"),
+    };
+    let source_name = source.map(str::to_string).unwrap_or_else(|| {
+        if use_stdin {
+            "stdin".to_string()
+        } else {
+            input
+                .and_then(|p| p.file_name())
+                .and_then(|n| n.to_str())
+                .unwrap_or("stream")
+                .to_string()
+        }
+    });
+
+    let mut writer = match out {
+        Some(p) => Some(
+            StreamLogWriter::open_append(p)
+                .map_err(|e| format!("failed to open stream log '{}': {e}", p.display()))?,
+        ),
+        None => None,
+    };
+
+    let reader: Box<dyn io::Read> = if use_stdin {
+        Box::new(io::stdin().lock())
+    } else {
+        let p = input.expect("checked non-stdin path");
+        Box::new(File::open(p).map_err(|e| format!("failed to open '{}': {e}", p.display()))?)
+    };
+
+    let summary = watch_reader(reader, &source_name, chunk_bytes, writer.as_mut(), |rec| {
+        if alerts_only && !rec.has_any_alert() {
+            return;
+        }
+        if jsonl {
+            if let Ok(line) = serde_json::to_string(rec) {
+                println!("{line}");
+            }
+        } else {
+            println!(
+                "off={:>10}  len={:>7}  noise={:>5.1}%  anom={:>2}  [{}]",
+                rec.stream_offset,
+                rec.chunk_len,
+                rec.noise_ratio * 100.0,
+                rec.anomaly_count,
+                rec.alert_labels()
+            );
+        }
+    })
+    .map_err(|e| format!("watch failed: {e}"))?;
+
+    if !jsonl {
+        eprintln!(
+            "Watch complete ({}): {} windows, {} | bursts={} embedded={} shifts={}",
+            summary.source,
+            summary.windows_analyzed,
+            fmt_bytes(summary.total_bytes),
+            summary.encryption_burst_windows,
+            summary.embedded_anomaly_windows,
+            summary.structural_shift_windows,
+        );
+    }
+
+    if strict && (summary.encryption_burst_windows > 0 || summary.embedded_anomaly_windows > 0) {
+        Ok(ExitCode::from(2))
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
 }
 
 fn main() -> ExitCode {
@@ -772,7 +905,24 @@ fn main() -> ExitCode {
             snapshot,
             format,
             table,
-        } => cmd_export(&snapshot, format, &table),
+        } => cmd_export(&snapshot, format, table.as_deref()),
+        Commands::Watch {
+            input,
+            out,
+            chunk_kb,
+            source,
+            jsonl,
+            alerts_only,
+            strict,
+        } => cmd_watch(
+            input.as_deref(),
+            out.as_deref(),
+            chunk_kb,
+            source.as_deref(),
+            jsonl,
+            alerts_only,
+            strict,
+        ),
     };
 
     match result {

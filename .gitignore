@@ -8,6 +8,7 @@ target/
 *.hqs
 *.hqrag
 *.hqsnap
+*.hqlog
 
 # OS files
 .DS_Store

@@ -145,6 +145,10 @@ cargo build --release
 ./target/release/hqs diff v1.hqsnap v2.hqsnap --strict
 ./target/release/hqs export v1.hqsnap --format sql | psql -d postgres
 
+# Real-time stream/traffic anomaly watcher -> append-only .hqlog (96 B/window, per-record CRC32)
+cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --strict
+./target/release/hqs export traffic.hqlog --format sql | psql -d postgres
+
 # Compact HQS3 SimHash CSR-MIH index & search (.docx, .pdf, .rtf, .md, code)
 ./target/release/hqs index ~/Projects --out projects.hqs
 ./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs
