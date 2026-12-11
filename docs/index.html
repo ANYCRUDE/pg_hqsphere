@@ -1137,6 +1137,7 @@
     }
     .copy-btn:hover { border-color: var(--code-kw); color: var(--code-kw); }
 
+    .code-panel-inner pre,
     pre.code-pre {
       margin: 0;
       padding: 18px 20px;
@@ -2407,7 +2408,7 @@ SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
                 <span>shell</span>
                 <button class="copy-btn" type="button" data-copy="code-cli">Copy</button>
               </div>
-              <pre id="code-cli"># Build zero-daemon CLI binary (5-crate Cargo workspace)
+              <pre id="code-cli" class="code-pre"># Build zero-daemon CLI binary (5-crate Cargo workspace)
 RUSTFLAGS="-C target-cpu=native" cargo build --release -p hqs-cli
 
 # Directory snapshots (.hqsnap), supply-chain audit (SARIF 2.1.0), algebraic diff &amp; SQL export
@@ -2431,7 +2432,7 @@ cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --
                 <span>rust / c</span>
                 <button class="copy-btn" type="button" data-copy="code-rust">Copy</button>
               </div>
-              <pre id="code-rust">// 5-crate Cargo workspace: hq-core (1 dep: rayon), hq-stego, hq-artifact, hq-ffi
+              <pre id="code-rust" class="code-pre">// 5-crate Cargo workspace: hq-core (1 dep: rayon), hq-stego, hq-artifact, hq-ffi
 use hq_core::{process_bytes_parallel, HQStreamAnalyzer, MultiIndexHamming};
 use hq_stego::analyze_media;
 
