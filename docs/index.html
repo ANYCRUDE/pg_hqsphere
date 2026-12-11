@@ -1466,7 +1466,7 @@
     <div class="wrap topbar-inner">
       <a class="brand" href="#">
         <span>pg_hqsphere</span>
-        <span class="brand-ver">v0.1</span>
+        <span class="brand-ver">v0.2</span>
       </a>
 
       <nav class="nav" aria-label="Primary navigation">
@@ -2262,20 +2262,21 @@ SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
                 <span>shell</span>
                 <button class="copy-btn" type="button" data-copy="code-cli">Copy</button>
               </div>
-              <pre id="code-cli"># Build zero-daemon CLI binary
-RUSTFLAGS="-C target-cpu=native" cargo build --release
+              <pre id="code-cli"># Build zero-daemon CLI binary (5-crate Cargo workspace)
+RUSTFLAGS="-C target-cpu=native" cargo build --release -p hqs-cli
 
-# 56-byte parallel structural + quaternion fingerprint (7.07 GB/s)
+# Directory snapshots (.hqsnap), supply-chain audit (SARIF 2.1.0), algebraic diff &amp; SQL export
+./target/release/hqs snapshot ./repo --out v1.hqsnap
+./target/release/hqs audit ./repo --sarif --strict &gt; hqs.sarif
+./target/release/hqs diff v1.hqsnap v2.hqsnap --strict
+./target/release/hqs export v1.hqsnap --format sql | psql -d postgres
+
+# Live stream/traffic anomaly watcher -&gt; append-only .hqlog (96 B/window, CRC32)
+cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --strict
+
+# 56-byte parallel fingerprint &amp; multi-format media LSB/EOF stego scanner
 ./target/release/hqs fingerprint --parallel firmware.bin
-./target/release/hqs compare --parallel release_v1.bin release_v2.bin
-
-# Streaming X-Ray (O(1) RAM) &amp; multi-format media LSB/EOF stego scanner
-./target/release/hqs scan suspicious.bin
-./target/release/hqs scan --media suspicious_photo.webp
-
-# Compact HQS3 SimHash CSR-MIH index (16 B/chunk) &amp; exact search
-./target/release/hqs index ~/Projects --out projects.hqs
-./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs</pre>
+./target/release/hqs scan --media suspicious_photo.webp</pre>
             </div>
           </div>
 

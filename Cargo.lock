@@ -408,7 +408,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hq-artifact"
-version = "0.2.0-dev"
+version = "0.2.0"
 dependencies = [
  "hq-core",
  "hq-stego",
@@ -422,14 +422,14 @@ dependencies = [
 
 [[package]]
 name = "hq-core"
-version = "0.2.0-dev"
+version = "0.2.0"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "hq-ffi"
-version = "0.2.0-dev"
+version = "0.2.0"
 dependencies = [
  "hq-core",
  "hq-stego",
@@ -438,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "hq-stego"
-version = "0.2.0-dev"
+version = "0.2.0"
 dependencies = [
  "image-webp",
  "png",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "hqs-cli"
-version = "0.2.0-dev"
+version = "0.2.0"
 dependencies = [
  "clap",
  "hq-artifact",
