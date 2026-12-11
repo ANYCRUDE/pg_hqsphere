@@ -187,6 +187,14 @@
       text-rendering: optimizeLegibility;
     }
 
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+
+    p, li, caption {
+      text-wrap: pretty;
+    }
+
     a {
       color: var(--accent);
       text-decoration: none;
@@ -1576,14 +1584,14 @@
           <span class="opt-dark" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </span>
-          <span class="opt-dark sr-only" data-i18n="theme_to_dark">Switch to dark theme</span>
+          <span class="opt-dark sr-only" data-i18n="theme_to_dark">Switch to&nbsp;dark theme</span>
           <span class="opt-light" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
           </span>
-          <span class="opt-light sr-only" data-i18n="theme_to_light">Switch to light theme</span>
+          <span class="opt-light sr-only" data-i18n="theme_to_light">Switch to&nbsp;light theme</span>
         </button>
 
-        <a class="gh-link" href="https://github.com/ANYCRUDE/pg_hqsphere" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="gh-link" href="https://github.com/ANYCRUDE/pg_hqsphere" target="_blank" rel="noopener noreferrer">GitHub&nbsp;↗</a>
       </div>
     </div>
   </header>
@@ -1593,15 +1601,13 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="spec-line" data-i18n="hero_spec">pg_ (PostgreSQL 14–18) · hq (Harmonic Quaternion) · sphere (4D binary unit sphere)</p>
+          <p class="spec-line" data-i18n="hero_spec">pg_ (PostgreSQL&nbsp;14–18) · hq (Harmonic Quaternion) · sphere (4D binary unit sphere)</p>
           <p class="spec-note" data-i18n="hero_spec_note"></p>
-          <h1 data-i18n="hero_title">Exact Hamming search inside PostgreSQL — with zero false negatives.</h1>
-          <p class="hero-lead" data-i18n="hero_lead">
-            pg_hqsphere adds transactional 0% FN pHash &amp; SimHash GIN indexing (up to 321× faster than Seq Scan on 1M rows), 56-byte binary structural fingerprinting, and O(1)-RAM steganography X-Ray directly into SQL — backed by the 7+ GB/s HQ-Sphere engine.
-          </p>
+          <h1 data-i18n="hero_title">Exact Hamming search inside PostgreSQL&nbsp;— with zero false negatives.</h1>
+          <p class="hero-lead" data-i18n="hero_lead">pg_hqsphere adds transactional 0%&nbsp;FN pHash &amp;&nbsp;SimHash GIN indexing (up&nbsp;to&nbsp;321× faster than Seq Scan on&nbsp;1M&nbsp;rows), 56-byte binary structural fingerprinting, and&nbsp;O(1)-RAM steganography X-Ray directly into SQL&nbsp;— backed by&nbsp;the&nbsp;7+&nbsp;GB/s HQ-Sphere engine.</p>
 
           <div class="cta-row">
-            <a class="btn btn-primary" href="#quickstart" data-i18n="cta_start">Install in 60s</a>
+            <a class="btn btn-primary" href="#quickstart" data-i18n="cta_start">Install in&nbsp;60s</a>
             <a class="btn" href="#benchmarks" data-i18n="cta_bench">Benchmarks</a>
             <a class="btn-ghost" href="#licensing"><span data-i18n="cta_lic">Commercial license</span> <span aria-hidden="true">→</span></a>
           </div>
@@ -1609,18 +1615,18 @@
           <div class="ledger">
             <div class="ledger-item">
               <div class="ledger-val accent">321×</div>
-              <div class="ledger-lbl" data-i18n="kpi_pg">PG 1M GIN MIH (0.12 ms)</div>
+              <div class="ledger-lbl" data-i18n="kpi_pg">PG&nbsp;1M GIN MIH (0.12&nbsp;ms)</div>
             </div>
             <div class="ledger-item">
               <div class="ledger-val">0% FN</div>
               <div class="ledger-lbl" data-i18n="kpi_fn">Pigeonhole guarantee</div>
             </div>
             <div class="ledger-item">
-              <div class="ledger-val">7.07 GB/s</div>
+              <div class="ledger-val">7.07&nbsp;GB/s</div>
               <div class="ledger-lbl" data-i18n="kpi_speed">HQ-Sphere Rust/C core</div>
             </div>
             <div class="ledger-item">
-              <div class="ledger-val">56 B</div>
+              <div class="ledger-val">56&nbsp;B</div>
               <div class="ledger-lbl" data-i18n="kpi_size">Binary + quaternion FP</div>
             </div>
           </div>
@@ -1645,8 +1651,8 @@
           <div class="specimen-out">
             <div>-&gt; <span class="tok-ok">Bitmap Index Scan</span> (est=1037 act=1009)</div>
             <div>   Pruned: <span class="tok-ok">99.90%</span> · Buffers: 1,119 hit</div>
-            <div>   k = 7: <span class="tok-ok">1.461 ms</span> <span class="tok-cm">(vs 38.86 ms · 26.6×)</span></div>
-            <div>   k = 3: <span class="tok-ok">0.121 ms</span> <span class="tok-cm">(321× · 0% FN)</span></div>
+            <div>   k = 7: <span class="tok-ok">1.461&nbsp;ms</span> <span class="tok-cm">(vs 38.86&nbsp;ms · 26.6×)</span></div>
+            <div>   k = 3: <span class="tok-ok">0.121&nbsp;ms</span> <span class="tok-cm">(321× · 0% FN)</span></div>
           </div>
         </figure>
       </div>
@@ -1655,52 +1661,50 @@
     <!-- 01 THE PAIN WE CURE -->
     <section id="pain" class="band tinted">
       <div class="wrap">
-        <div class="section-num" data-i18n="pain_num">01 / The Pain We Cure</div>
-        <h2 data-i18n="pain_title">Three production headaches PostgreSQL can’t solve out of the box.</h2>
-        <p class="sec-lead" data-i18n="pain_sub">
-          Standard B-tree only matches exact equality (hash = X). The moment you need fuzzy similarity, near-duplicate protection, or binary anomaly checks, teams end up with slow full-table scans or fragile sidecar clusters.
-        </p>
+        <div class="section-num" data-i18n="pain_num">01 / The&nbsp;Pain We&nbsp;Cure</div>
+        <h2 data-i18n="pain_title">Three production headaches PostgreSQL can’t solve out&nbsp;of&nbsp;the&nbsp;box.</h2>
+        <p class="sec-lead" data-i18n="pain_sub">Standard B-tree only matches exact equality (hash&nbsp;=&nbsp;X). The&nbsp;moment you need fuzzy similarity, near-duplicate protection, or&nbsp;binary anomaly checks, teams end up&nbsp;with slow full-table scans or&nbsp;fragile sidecar clusters.</p>
 
         <div class="pain-grid">
           <div class="pain-row">
             <div class="pain-num">01</div>
             <div class="pain-cell">
-              <div class="pain-pill bad" data-i18n="lbl_pain">✕ The Pain</div>
-              <h3 data-i18n="p1_bad_t">Full-table scans or maintaining a second database</h3>
-              <p data-i18n="p1_bad_p">Searching “find all image pHashes or text SimHashes within 7 bits” forces PostgreSQL into a 39–400 ms Seq Scan. Spinning up Elasticsearch, Redis, or Milvus just for Hamming dedup breaks ACID transactions and doubles ops overhead.</p>
+              <div class="pain-pill bad" data-i18n="lbl_pain">✕&nbsp;The&nbsp;Pain</div>
+              <h3 data-i18n="p1_bad_t">Full-table scans or&nbsp;maintaining a&nbsp;second database</h3>
+              <p data-i18n="p1_bad_p">Searching “find all&nbsp;image pHashes or&nbsp;text SimHashes within 7&nbsp;bits” forces PostgreSQL into a&nbsp;39–400&nbsp;ms Seq Scan. Spinning up&nbsp;Elasticsearch, Redis, or&nbsp;Milvus just for&nbsp;Hamming dedup breaks ACID transactions and&nbsp;doubles ops overhead.</p>
             </div>
             <div class="pain-cell is-cure">
-              <div class="pain-pill good" data-i18n="lbl_cure">✓ With pg_hqsphere</div>
-              <h3 data-i18n="p1_good_t">0.12–1.46 ms native GIN index inside PostgreSQL</h3>
-              <p data-i18n="p1_good_p">One CREATE INDEX using hq_mih_gin_ops gives up to 321× speedup on 1M rows inside your existing ACID/MVCC/WAL transactions — filter by tenant, price, and Hamming radius in one SQL query.</p>
+              <div class="pain-pill good" data-i18n="lbl_cure">✓&nbsp;With pg_hqsphere</div>
+              <h3 data-i18n="p1_good_t">0.12–1.46&nbsp;ms native GIN index inside PostgreSQL</h3>
+              <p data-i18n="p1_good_p">One&nbsp;CREATE INDEX using hq_mih_gin_ops gives up&nbsp;to&nbsp;321× speedup on&nbsp;1M&nbsp;rows inside your existing ACID/MVCC/WAL transactions&nbsp;— filter by&nbsp;tenant, price, and&nbsp;Hamming radius in&nbsp;one&nbsp;SQL query.</p>
             </div>
           </div>
 
           <div class="pain-row">
             <div class="pain-num">02</div>
             <div class="pain-cell">
-              <div class="pain-pill bad" data-i18n="lbl_pain">✕ The Pain</div>
+              <div class="pain-pill bad" data-i18n="lbl_pain">✕&nbsp;The&nbsp;Pain</div>
               <h3 data-i18n="p2_bad_t">Approximate ANN indexes silently miss real matches</h3>
-              <p data-i18n="p2_bad_p">HNSW and IVFFlat trade recall for speed — dropping 3–15% of real matches, especially after deletes and updates. In fraud, copyright, or malware deduplication, a silent miss is a production incident.</p>
+              <p data-i18n="p2_bad_p">HNSW and&nbsp;IVFFlat trade recall for&nbsp;speed&nbsp;— dropping 3–15% of&nbsp;real matches, especially after deletes and&nbsp;updates. In&nbsp;fraud, copyright, or&nbsp;malware deduplication, a&nbsp;silent miss is&nbsp;a&nbsp;production incident.</p>
             </div>
             <div class="pain-cell is-cure">
-              <div class="pain-pill good" data-i18n="lbl_cure">✓ With pg_hqsphere</div>
-              <h3 data-i18n="p2_good_t">Mathematically proved 0% False Negatives</h3>
-              <p data-i18n="p2_good_p">Multi-Index Hashing (Pigeonhole Principle) guarantees that every row within Hamming distance k is visited — zero missed duplicates, zero index drift after DELETE/UPDATE/VACUUM.</p>
+              <div class="pain-pill good" data-i18n="lbl_cure">✓&nbsp;With pg_hqsphere</div>
+              <h3 data-i18n="p2_good_t">Mathematically proved 0%&nbsp;False Negatives</h3>
+              <p data-i18n="p2_good_p">Multi-Index Hashing (Pigeonhole Principle) guarantees that every row within Hamming distance&nbsp;k is&nbsp;visited&nbsp;— zero missed duplicates, zero index drift after DELETE/UPDATE/VACUUM.</p>
             </div>
           </div>
 
           <div class="pain-row">
             <div class="pain-num">03</div>
             <div class="pain-cell">
-              <div class="pain-pill bad" data-i18n="lbl_pain">✕ The Pain</div>
-              <h3 data-i18n="p3_bad_t">Entropy scanners choke at 90 MB/s and false-alarm on multilingual UTF-8</h3>
-              <p data-i18n="p3_bad_p">Classic 256-bin Shannon entropy misclassifies dense multilingual UTF-8 (CJK, Cyrillic, Arabic, European scripts), JSON, and hex logs as “encrypted”, burns CPU on large uploads, and is blind to subtle block-reordering tampering.</p>
+              <div class="pain-pill bad" data-i18n="lbl_pain">✕&nbsp;The&nbsp;Pain</div>
+              <h3 data-i18n="p3_bad_t">Entropy scanners choke at&nbsp;90&nbsp;MB/s and&nbsp;false-alarm on&nbsp;multilingual UTF-8</h3>
+              <p data-i18n="p3_bad_p">Classic 256-bin Shannon entropy misclassifies dense multilingual UTF-8 (CJK, Cyrillic, Arabic, European scripts), JSON, and&nbsp;hex logs as&nbsp;“encrypted”, burns CPU on&nbsp;large uploads, and&nbsp;is&nbsp;blind to&nbsp;subtle block-reordering tampering.</p>
             </div>
             <div class="pain-cell is-cure">
-              <div class="pain-pill good" data-i18n="lbl_cure">✓ With pg_hqsphere</div>
-              <h3 data-i18n="p3_good_t">400 MB/s Dipole-Gated X-Ray &amp; 56 B Fingerprints</h3>
-              <p data-i18n="p3_good_p">hq_scan runs 4.38× faster in O(1) RAM without false alarms across 13+ UTF-8/UTF-16 scripts and catches 256 B hidden plaintext inside encrypted blobs; hq_fingerprint detects XOR inversion and block swaps in 56 bytes.</p>
+              <div class="pain-pill good" data-i18n="lbl_cure">✓&nbsp;With pg_hqsphere</div>
+              <h3 data-i18n="p3_good_t">400&nbsp;MB/s Dipole-Gated X-Ray &amp;&nbsp;56&nbsp;B Fingerprints</h3>
+              <p data-i18n="p3_good_p">hq_scan runs 4.38× faster in&nbsp;O(1) RAM without false alarms across 13+ UTF-8/UTF-16 scripts and&nbsp;catches 256&nbsp;B hidden plaintext inside encrypted blobs; hq_fingerprint detects XOR inversion and&nbsp;block swaps in&nbsp;56&nbsp;bytes.</p>
             </div>
           </div>
         </div>
@@ -1711,22 +1715,20 @@
     <section id="benchmarks" class="band">
       <div class="wrap">
         <div class="bench-head">
-          <div class="section-num" data-i18n="bench_num">02 / Visual Comparison &amp; Benchmarks</div>
-          <h2 data-i18n="bench_title">99.992% of the table is never even touched.</h2>
-          <p class="sec-lead" data-i18n="bench_sub">
-            Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).
-          </p>
+          <div class="section-num" data-i18n="bench_num">02 / Visual Comparison &amp;&nbsp;Benchmarks</div>
+          <h2 data-i18n="bench_title">99.992% of&nbsp;the&nbsp;table is&nbsp;never even touched.</h2>
+          <p class="sec-lead" data-i18n="bench_sub">Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and&nbsp;examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL&nbsp;14.20, shared_buffers=256MB, zero planner hints).</p>
         </div>
 
         <!-- VIVID EDITORIAL INFOGRAPHIC -->
         <div class="info-panel">
           <div class="info-box">
-            <div class="info-kicker" data-i18n="inf1_k">1,000,016 Rows in PostgreSQL · Visual Pruning Map</div>
-            <h3 data-i18n="inf1_t">Each square = 10,000 rows read from disk/cache</h3>
+            <div class="info-kicker" data-i18n="inf1_k">1,000,016 Rows in&nbsp;PostgreSQL · Visual Pruning Map</div>
+            <h3 data-i18n="inf1_t">Each square&nbsp;=&nbsp;10,000&nbsp;rows read from disk/cache</h3>
             <div class="dot-compare">
               <div class="dot-col bad">
                 <div class="dot-title" data-i18n="inf_seq_t">PostgreSQL Seq Scan</div>
-                <div class="dot-big">38.86 ms</div>
+                <div class="dot-big">38.86&nbsp;ms</div>
                 <svg viewBox="0 0 158 158" width="100%" role="img" aria-label="100 of 100 blocks scanned by Seq Scan">
                   <g fill="var(--pain)" opacity="0.82">
                     <rect x="0" y="0" width="12" height="12" rx="2"/><rect x="16" y="0" width="12" height="12" rx="2"/><rect x="32" y="0" width="12" height="12" rx="2"/><rect x="48" y="0" width="12" height="12" rx="2"/><rect x="64" y="0" width="12" height="12" rx="2"/><rect x="80" y="0" width="12" height="12" rx="2"/><rect x="96" y="0" width="12" height="12" rx="2"/><rect x="112" y="0" width="12" height="12" rx="2"/><rect x="128" y="0" width="12" height="12" rx="2"/><rect x="144" y="0" width="12" height="12" rx="2"/>
@@ -1741,12 +1743,12 @@
                     <rect x="0" y="144" width="12" height="12" rx="2"/><rect x="16" y="144" width="12" height="12" rx="2"/><rect x="32" y="144" width="12" height="12" rx="2"/><rect x="48" y="144" width="12" height="12" rx="2"/><rect x="64" y="144" width="12" height="12" rx="2"/><rect x="80" y="144" width="12" height="12" rx="2"/><rect x="96" y="144" width="12" height="12" rx="2"/><rect x="112" y="144" width="12" height="12" rx="2"/><rect x="128" y="144" width="12" height="12" rx="2"/><rect x="144" y="144" width="12" height="12" rx="2"/>
                   </g>
                 </svg>
-                <div class="dot-sub" data-i18n="inf_seq_s">1,000,016 rows checked · 5,406 buffers · 100% scanned</div>
+                <div class="dot-sub" data-i18n="inf_seq_s">1,000,016&nbsp;rows checked · 5,406 buffers · 100% scanned</div>
               </div>
 
               <div class="dot-col good">
                 <div class="dot-title" data-i18n="inf_hq_t">pg_hqsphere GIN MIH (k=3)</div>
-                <div class="dot-big">0.12 ms · 321×</div>
+                <div class="dot-big">0.12&nbsp;ms · 321×</div>
                 <svg viewBox="0 0 158 158" width="100%" role="img" aria-label="Only 76 rows out of 1,000,016 checked by pg_hqsphere (99.992% pruned)">
                   <g fill="var(--rule)" opacity="0.65">
                     <rect x="16" y="0" width="12" height="12" rx="2"/><rect x="32" y="0" width="12" height="12" rx="2"/><rect x="48" y="0" width="12" height="12" rx="2"/><rect x="64" y="0" width="12" height="12" rx="2"/><rect x="80" y="0" width="12" height="12" rx="2"/><rect x="96" y="0" width="12" height="12" rx="2"/><rect x="112" y="0" width="12" height="12" rx="2"/><rect x="128" y="0" width="12" height="12" rx="2"/><rect x="144" y="0" width="12" height="12" rx="2"/>
@@ -1764,14 +1766,14 @@
                   <rect x="0" y="0" width="12" height="12" rx="2" fill="var(--accent)" />
                   <rect x="3" y="3" width="6" height="6" rx="1" fill="var(--ok)" />
                 </svg>
-                <div class="dot-sub" data-i18n="inf_hq_s">Only 76 rows checked · 85 buffers · 99.992% skipped · 0% FN</div>
+                <div class="dot-sub" data-i18n="inf_hq_s">Only 76&nbsp;rows checked · 85 buffers · 99.992% skipped · 0%&nbsp;FN</div>
               </div>
             </div>
           </div>
 
           <div class="info-box">
             <div class="info-kicker" data-i18n="inf2_k">Head-to-Head Advantage Matrix</div>
-            <h3 data-i18n="inf2_t">pg_hqsphere vs. status-quo stacks</h3>
+            <h3 data-i18n="inf2_t">pg_hqsphere vs.&nbsp;status-quo stacks</h3>
             <ul class="cmp-list">
               <li class="cmp-row hdr">
                 <span data-i18n="cm_h1">Criterion</span>
@@ -1780,33 +1782,33 @@
               </li>
               <li class="cmp-row">
                 <span class="cmp-axis" data-i18n="cm_1">Missed matches (FN)</span>
-                <span class="cmp-win" data-i18n="cm_1w">✓ 0% exact</span>
-                <span class="cmp-alt" data-i18n="cm_1a">✕ 3–15% (HNSW)</span>
+                <span class="cmp-win" data-i18n="cm_1w">✓&nbsp;0% exact</span>
+                <span class="cmp-alt" data-i18n="cm_1a">✕&nbsp;3–15% (HNSW)</span>
               </li>
               <li class="cmp-row">
                 <span class="cmp-axis" data-i18n="cm_2">1M Hamming query</span>
-                <span class="cmp-win">✓ 0.12–1.46 ms</span>
-                <span class="cmp-alt">✕ 38.9 ms (Seq)</span>
+                <span class="cmp-win">✓ 0.12–1.46&nbsp;ms</span>
+                <span class="cmp-alt">✕ 38.9&nbsp;ms (Seq)</span>
               </li>
               <li class="cmp-row">
-                <span class="cmp-axis" data-i18n="cm_3">Transactions &amp; WAL</span>
-                <span class="cmp-win" data-i18n="cm_3w">✓ Native ACID</span>
-                <span class="cmp-alt" data-i18n="cm_3a">✕ Sync lag (Sidecar)</span>
+                <span class="cmp-axis" data-i18n="cm_3">Transactions &amp;&nbsp;WAL</span>
+                <span class="cmp-win" data-i18n="cm_3w">✓&nbsp;Native ACID</span>
+                <span class="cmp-alt" data-i18n="cm_3a">✕&nbsp;Sync lag (Sidecar)</span>
               </li>
               <li class="cmp-row">
                 <span class="cmp-axis" data-i18n="cm_4">UTF-8 / hex noise</span>
                 <span class="cmp-win">✓ 0.00% false</span>
-                <span class="cmp-alt" data-i18n="cm_4a">✕ False alarms</span>
+                <span class="cmp-alt" data-i18n="cm_4a">✕&nbsp;False alarms</span>
               </li>
               <li class="cmp-row">
                 <span class="cmp-axis" data-i18n="cm_5">Stego X-Ray speed</span>
-                <span class="cmp-win">✓ 402.6 MB/s</span>
-                <span class="cmp-alt">✕ 91.9 MB/s (Shannon)</span>
+                <span class="cmp-win">✓ 402.6&nbsp;MB/s</span>
+                <span class="cmp-alt">✕ 91.9&nbsp;MB/s (Shannon)</span>
               </li>
               <li class="cmp-row">
                 <span class="cmp-axis" data-i18n="cm_6">Binary fingerprint</span>
-                <span class="cmp-win">✓ 56 B · 7.07 GB/s</span>
-                <span class="cmp-alt" data-i18n="cm_6a">✕ 1-core / no swap</span>
+                <span class="cmp-win">✓ 56&nbsp;B · 7.07&nbsp;GB/s</span>
+                <span class="cmp-alt" data-i18n="cm_6a">✕&nbsp;1-core / no&nbsp;swap</span>
               </li>
             </ul>
           </div>
@@ -1814,42 +1816,42 @@
 
         <div class="bench-grid">
           <div>
-            <h3 class="chart-title" data-i18n="b1_t">PostgreSQL 1M-row exact Hamming latency (lower is better)</h3>
-            <p class="chart-sub">1,000,016 rows · 42 MB table · 37 MB GIN index · 0% False Negatives</p>
+            <h3 class="chart-title" data-i18n="b1_t">PostgreSQL&nbsp;1M-row exact Hamming latency (lower is&nbsp;better)</h3>
+            <p class="chart-sub">1,000,016&nbsp;rows · 42&nbsp;MB table · 37&nbsp;MB GIN index · 0% False Negatives</p>
             <div class="bars">
               <div>
-                <div class="bar-meta"><span>GIN MIH &amp;? · k = 3 (4 probes)</span><span class="val">0.12 ms (321×)</span></div>
+                <div class="bar-meta"><span>GIN MIH &amp;? · k&nbsp;=&nbsp;3 (4&nbsp;probes)</span><span class="val">0.12&nbsp;ms (321×)</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:1.5%"></div></div>
               </div>
               <div>
-                <div class="bar-meta"><span>GIN MIH &amp;? · k = 7 (68 probes)</span><span class="val">1.46 ms (26.6×)</span></div>
+                <div class="bar-meta"><span>GIN MIH &amp;? · k&nbsp;=&nbsp;7 (68&nbsp;probes)</span><span class="val">1.46&nbsp;ms (26.6×)</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:4%"></div></div>
               </div>
               <div>
-                <div class="bar-meta"><span>GIN MIH &amp;? · k = 11 (prepared $1)</span><span class="val">24.72 ms (1.6×)</span></div>
+                <div class="bar-meta"><span>GIN MIH &amp;? · k&nbsp;=&nbsp;11 (prepared $1)</span><span class="val">24.72&nbsp;ms (1.6×)</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:64%"></div></div>
               </div>
               <div>
-                <div class="bar-meta"><span>PostgreSQL Seq Scan (baseline)</span><span class="val">38.86 ms (1.0×)</span></div>
+                <div class="bar-meta"><span>PostgreSQL Seq Scan (baseline)</span><span class="val">38.86&nbsp;ms (1.0×)</span></div>
                 <div class="bar-track"><div class="bar-fill muted" style="width:100%"></div></div>
               </div>
             </div>
           </div>
 
           <div>
-            <h3 class="chart-title" data-i18n="b2_t">HQ-Sphere Core throughput (higher is better)</h3>
-            <p class="chart-sub">Native CPU · 256 MiB fingerprint / 8 MiB streaming X-Ray</p>
+            <h3 class="chart-title" data-i18n="b2_t">HQ-Sphere Core throughput (higher is&nbsp;better)</h3>
+            <p class="chart-sub">Native CPU · 256&nbsp;MiB fingerprint / 8&nbsp;MiB streaming X-Ray</p>
             <div class="bars">
               <div>
-                <div class="bar-meta"><span>Parallel 56B Fingerprint (rayon, 10c)</span><span class="val">7.07 GB/s (18.3×)</span></div>
+                <div class="bar-meta"><span>Parallel 56B Fingerprint (rayon, 10c)</span><span class="val">7.07&nbsp;GB/s (18.3×)</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
               </div>
               <div>
-                <div class="bar-meta"><span>X-Ray Stream · Stego 256 B in 8 MiB</span><span class="val">402.6 MB/s (4.38×)</span></div>
+                <div class="bar-meta"><span>X-Ray Stream · Stego 256&nbsp;B in 8&nbsp;MiB</span><span class="val">402.6&nbsp;MB/s (4.38×)</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:58%"></div></div>
               </div>
               <div>
-                <div class="bar-meta"><span>256-Bin Shannon Entropy (baseline)</span><span class="val">91.9 MB/s (1.0×)</span></div>
+                <div class="bar-meta"><span>256-Bin Shannon Entropy (baseline)</span><span class="val">91.9&nbsp;MB/s (1.0×)</span></div>
                 <div class="bar-track"><div class="bar-fill muted" style="width:13%"></div></div>
               </div>
             </div>
@@ -1858,7 +1860,7 @@
 
         <div class="table-region" tabindex="0" role="region" aria-labelledby="bench-table-caption">
           <table>
-            <caption id="bench-table-caption" data-i18n="tbl_cap">EXPLAIN (ANALYZE, BUFFERS) on 1M Uniform &amp; Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)</caption>
+            <caption id="bench-table-caption" data-i18n="tbl_cap">EXPLAIN (ANALYZE, BUFFERS) on&nbsp;1M Uniform &amp;&nbsp;Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="th_query">Workload / Query</th>
@@ -1872,64 +1874,64 @@
               <tr>
                 <th scope="row">Baseline · hq_hamming(hash, q) &le; 7</th>
                 <td class="mono" data-label="Plan">Seq Scan (1,000,016)</td>
-                <td class="mono" data-label="Pruned">0.00% · 5,406 hit</td>
-                <td class="mono" data-label="Time">38.855 ms</td>
+                <td class="mono" data-label="Pruned">0.00% · 5,406&nbsp;hit</td>
+                <td class="mono" data-label="Time">38.855&nbsp;ms</td>
                 <td class="mono" data-label="Speedup">1.0×</td>
               </tr>
               <tr>
-                <th scope="row">Uniform 1M · &amp;? k = 3 (4 probes)</th>
+                <th scope="row">Uniform 1M · &amp;? k&nbsp;=&nbsp;3 (4&nbsp;probes)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (61 / 76)</td>
-                <td class="mono" data-label="Pruned">99.992% · 85 hit</td>
-                <td class="num-accent" data-label="Time">0.12–0.17 ms</td>
+                <td class="mono" data-label="Pruned">99.992% · 85&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">0.12–0.17&nbsp;ms</td>
                 <td class="num-accent" data-label="Speedup">230–321×</td>
               </tr>
               <tr>
-                <th scope="row">Uniform 1M · &amp;? k = 7 (68 probes)</th>
+                <th scope="row">Uniform 1M · &amp;? k&nbsp;=&nbsp;7 (68&nbsp;probes)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (1,037 / 1,009)</td>
-                <td class="mono" data-label="Pruned">99.90% · 1,119 hit</td>
-                <td class="num-accent" data-label="Time">1.461 ms</td>
+                <td class="mono" data-label="Pruned">99.90% · 1,119&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">1.461&nbsp;ms</td>
                 <td class="num-accent" data-label="Speedup">26.6×</td>
               </tr>
               <tr>
-                <th scope="row">Uniform 1M · &amp;? k = 11 (PREPARE $1)</th>
+                <th scope="row">Uniform 1M · &amp;? k&nbsp;=&nbsp;11 (PREPARE $1)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (8,327 / 8,103)</td>
-                <td class="mono" data-label="Pruned">99.19% · 5,822 hit</td>
-                <td class="num-accent" data-label="Time">24.724 ms</td>
+                <td class="mono" data-label="Pruned">99.19% · 5,822&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">24.724&nbsp;ms</td>
                 <td class="num-accent" data-label="Speedup">1.6×</td>
               </tr>
               <tr>
-                <th scope="row">Skewed 1M · Long-tail k = 3 (4 probes)</th>
+                <th scope="row">Skewed 1M · Long-tail k&nbsp;=&nbsp;3 (4&nbsp;probes)</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (61 / 56)</td>
-                <td class="mono" data-label="Pruned">99.994% · 68 hit</td>
-                <td class="num-accent" data-label="Time">0.088 ms</td>
+                <td class="mono" data-label="Pruned">99.994% · 68&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">0.088&nbsp;ms</td>
                 <td class="num-accent" data-label="Speedup">446×</td>
               </tr>
               <tr>
-                <th scope="row">Skewed 1M · Viral cluster (~400 dups) k = 3</th>
+                <th scope="row">Skewed 1M · Viral cluster (~400&nbsp;dups) k&nbsp;=&nbsp;3</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (61 / 454)</td>
-                <td class="mono" data-label="Pruned">99.95% · 456 hit</td>
-                <td class="num-accent" data-label="Time">0.424 ms</td>
+                <td class="mono" data-label="Pruned">99.95% · 456&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">0.424&nbsp;ms</td>
                 <td class="num-accent" data-label="Speedup">92.6×</td>
               </tr>
               <tr>
-                <th scope="row">Skewed 1M · Viral cluster (~400 dups) k = 7</th>
+                <th scope="row">Skewed 1M · Viral cluster (~400&nbsp;dups) k&nbsp;=&nbsp;7</th>
                 <td class="num-ok" data-label="Plan">Bitmap Index (1,037 / 1,866)</td>
-                <td class="mono" data-label="Pruned">99.81% · 1,562 hit</td>
-                <td class="num-accent" data-label="Time">2.096 ms</td>
-                <td class="num-accent" data-label="Speedup">18.7× (vs 39.25 ms)</td>
+                <td class="mono" data-label="Pruned">99.81% · 1,562&nbsp;hit</td>
+                <td class="num-accent" data-label="Time">2.096&nbsp;ms</td>
+                <td class="num-accent" data-label="Speedup">18.7× (vs 39.25&nbsp;ms)</td>
               </tr>
               <tr>
-                <th scope="row">Core X-Ray vs Shannon (Stego 256 B / 8 MiB)</th>
+                <th scope="row">Core X-Ray vs Shannon (Stego 256&nbsp;B / 8&nbsp;MiB)</th>
                 <td class="num-ok" data-label="Plan">HQ-Sphere: anom = 1</td>
                 <td class="mono" data-label="Pruned">O(1) RAM · 0 false</td>
-                <td class="num-accent" data-label="Time">402.6 MB/s</td>
+                <td class="num-accent" data-label="Time">402.6&nbsp;MB/s</td>
                 <td class="num-accent" data-label="Speedup">4.38×</td>
               </tr>
               <tr>
                 <th scope="row">Core HQS3 Index (~/Code · 1.93M chunks)</th>
-                <td class="num-ok" data-label="Plan">35 MB disk · 58.7 ms load</td>
-                <td class="mono" data-label="Pruned">16 B/chunk · 0% FN</td>
-                <td class="num-accent" data-label="Time">2.20 ms query</td>
+                <td class="num-ok" data-label="Plan">35&nbsp;MB disk · 58.7&nbsp;ms load</td>
+                <td class="mono" data-label="Pruned">16&nbsp;B/chunk · 0% FN</td>
+                <td class="num-accent" data-label="Time">2.20&nbsp;ms query</td>
                 <td class="num-accent" data-label="Speedup">17.8× smaller</td>
               </tr>
             </tbody>
@@ -1937,8 +1939,8 @@
         </div>
 
         <div class="bench-note">
-          <span data-i18n="bench_bound">Honest boundary: use &amp;? GIN MIH strictly for k = 0..11 (at k &gt;= 12, query directly with hq_hamming(hash, q) &lt;= k). Skewed GIN compresses to 36 MB (3.32 s build) with 0 missing / 0 extra rows verified via bidirectional EXCEPT.</span>
-          <a href="https://github.com/ANYCRUDE/pg_hqsphere/blob/master/pg_hqsphere/BENCHMARKS_RAW.md" target="_blank" rel="noopener noreferrer" data-i18n="bench_raw_link">Verbatim EXPLAIN (ANALYZE, BUFFERS) logs ↗</a>
+          <span data-i18n="bench_bound">Honest boundary: use &amp;? GIN MIH strictly for&nbsp;k&nbsp;=&nbsp;0..11 (at&nbsp;k&nbsp;&gt;=&nbsp;12, query directly with hq_hamming(hash, q) &lt;= k). Skewed GIN compresses to&nbsp;36&nbsp;MB (3.32&nbsp;s build) with 0&nbsp;missing / 0&nbsp;extra rows verified via bidirectional EXCEPT.</span>
+          <a href="https://github.com/ANYCRUDE/pg_hqsphere/blob/master/pg_hqsphere/BENCHMARKS_RAW.md" target="_blank" rel="noopener noreferrer" data-i18n="bench_raw_link">Verbatim EXPLAIN (ANALYZE, BUFFERS) logs&nbsp;↗</a>
         </div>
       </div>
     </section>
@@ -1947,15 +1949,13 @@
     <section id="stego" class="band tinted">
       <div class="wrap">
         <div class="section-num" data-i18n="stego_num">03 / Multi-Format Stego Auto-Detector</div>
-        <h2 data-i18n="stego_title">One function catches hidden LSB payloads &amp; EOF trailers across 6 formats.</h2>
-        <p class="sec-lead" data-i18n="stego_sub">
-          Pass raw bytea to hq_scan_media(payload) in PostgreSQL or run hqs scan --media in CLI. Magic-byte auto-detection unpacks PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG — with a 16 MP OOM guard and zero false alarms on flat UI screenshots.
-        </p>
+        <h2 data-i18n="stego_title">One&nbsp;function catches hidden LSB payloads &amp;&nbsp;EOF trailers across 6&nbsp;formats.</h2>
+        <p class="sec-lead" data-i18n="stego_sub">Pass raw bytea to&nbsp;hq_scan_media(payload) in&nbsp;PostgreSQL or&nbsp;run hqs scan --media in&nbsp;CLI. Magic-byte auto-detection unpacks PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and&nbsp;JPEG&nbsp;— with a&nbsp;16&nbsp;MP OOM guard and&nbsp;zero false alarms on&nbsp;flat UI screenshots.</p>
 
         <div class="stego-grid">
           <div class="info-box">
             <div class="info-kicker" data-i18n="st_m_k">Format Capability Matrix · Auto Magic-Byte Detection</div>
-            <h3 data-i18n="st_m_t">What hq_scan_media catches out of the box</h3>
+            <h3 data-i18n="st_m_t">What hq_scan_media catches out&nbsp;of&nbsp;the&nbsp;box</h3>
             <ul class="fmt-list">
               <li class="fmt-row hdr">
                 <span data-i18n="st_h1">Format</span>
@@ -1964,46 +1964,44 @@
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">PNG</span>
-                <span><span class="badge-ok" data-i18n="st_png_eof">✓ After IEND</span></span>
+                <span><span class="badge-ok" data-i18n="st_png_eof">✓&nbsp;After IEND</span></span>
                 <span><span class="badge-ok">✓ RS + Chi²</span></span>
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">WebP Lossless (VP8L)</span>
-                <span><span class="badge-ok" data-i18n="st_riff_eof">✓ After RIFF</span></span>
+                <span><span class="badge-ok" data-i18n="st_riff_eof">✓&nbsp;After RIFF</span></span>
                 <span><span class="badge-ok">✓ RS + Chi²</span></span>
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">BMP (8/24/32-bit)</span>
-                <span><span class="badge-ok" data-i18n="st_bmp_eof">✓ Pixel End</span></span>
+                <span><span class="badge-ok" data-i18n="st_bmp_eof">✓&nbsp;Pixel End</span></span>
                 <span><span class="badge-ok">✓ RS + Chi²</span></span>
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">WAV (8/16-bit PCM)</span>
-                <span><span class="badge-ok" data-i18n="st_riff_eof">✓ After RIFF</span></span>
-                <span><span class="badge-ok" data-i18n="st_wav_lsb">✓ 2nd-order RS</span></span>
+                <span><span class="badge-ok" data-i18n="st_riff_eof">✓&nbsp;After RIFF</span></span>
+                <span><span class="badge-ok" data-i18n="st_wav_lsb">✓&nbsp;2nd-order RS</span></span>
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">WebP Lossy (VP8)</span>
-                <span><span class="badge-ok" data-i18n="st_riff_eof">✓ After RIFF</span></span>
-                <span><span class="badge-na" data-i18n="st_lossy_na">— Lossy DCT</span></span>
+                <span><span class="badge-ok" data-i18n="st_riff_eof">✓&nbsp;After RIFF</span></span>
+                <span><span class="badge-na" data-i18n="st_lossy_na">—&nbsp;Lossy DCT</span></span>
               </li>
               <li class="fmt-row">
                 <span class="fmt-name">JPEG</span>
-                <span><span class="badge-ok" data-i18n="st_jpg_eof">✓ After FF D9</span></span>
-                <span><span class="badge-na" data-i18n="st_lossy_na">— Lossy DCT</span></span>
+                <span><span class="badge-ok" data-i18n="st_jpg_eof">✓&nbsp;After FF D9</span></span>
+                <span><span class="badge-na" data-i18n="st_lossy_na">—&nbsp;Lossy DCT</span></span>
               </li>
             </ul>
-            <p class="stego-note" data-i18n="st_m_note">
-              Built with 100% pure-Rust MIT/Apache-2.0 decoders (png, image-webp). Flat UI guard (is_flat_synthetic) prevents false alarms on solid UI screenshots — yet catches LSB the moment hidden bits break pixel flatness.
-            </p>
+            <p class="stego-note" data-i18n="st_m_note">Built with 100% pure-Rust MIT/Apache-2.0 decoders (png, image-webp). Flat UI guard (is_flat_synthetic) prevents false alarms on&nbsp;solid UI screenshots&nbsp;— yet catches LSB the&nbsp;moment hidden bits break pixel flatness.</p>
           </div>
 
           <div class="info-box">
-            <div class="info-kicker" data-i18n="st_r_k">Live Proof · Real macOS Photos, Audio &amp; UI Screenshot</div>
-            <h3 data-i18n="st_r_t">Injected LSB % vs. Measured RS Estimate (scale 0–55%)</h3>
+            <div class="info-kicker" data-i18n="st_r_k">Live Proof · Real macOS Photos, Audio &amp;&nbsp;UI Screenshot</div>
+            <h3 data-i18n="st_r_t">Injected LSB % vs.&nbsp;Measured RS Estimate (scale 0–55%)</h3>
             <div class="rs-legend">
-              <span><i class="rs-swatch clean"></i><em style="font-style:normal" data-i18n="st_leg_clean">Clean (0 FP)</em></span>
-              <span><i class="rs-swatch alert"></i><em style="font-style:normal" data-i18n="st_leg_alert">Red line = 12% alarm gate</em></span>
+              <span><i class="rs-swatch clean"></i><em style="font-style:normal" data-i18n="st_leg_clean">Clean (0&nbsp;FP)</em></span>
+              <span><i class="rs-swatch alert"></i><em style="font-style:normal" data-i18n="st_leg_alert">Red line&nbsp;=&nbsp;12% alarm gate</em></span>
               <span><i class="rs-swatch edge"></i><em style="font-style:normal" data-i18n="st_leg_edge">Measured below gate</em></span>
             </div>
 
@@ -2098,13 +2096,11 @@
             </div>
 
             <div class="rs-eof-pill">
-              <span data-i18n="st_eof_lbl">EOF Trailer (+537 B ZIP in PNG, WebP, JPEG, WAV):</span>
-              <strong>537 B exact · 100% ALERT</strong>
+              <span data-i18n="st_eof_lbl">EOF Trailer (+537&nbsp;B ZIP in&nbsp;PNG, WebP, JPEG, WAV):</span>
+              <strong>537&nbsp;B exact · 100% ALERT</strong>
             </div>
 
-            <p class="stego-note" data-i18n="st_r_note">
-              RS estimates payload density within ~±1% across real photographs, WebP VP8L, BMP, and UI PNGs. Need stricter sensitivity below 12%? Filter directly in SQL: WHERE (hq_scan_media(payload)).rs_payload_est &gt; 0.08.
-            </p>
+            <p class="stego-note" data-i18n="st_r_note">RS estimates payload density within ~±1% across real photographs, WebP VP8L, BMP, and&nbsp;UI PNGs. Need stricter sensitivity below 12%? Filter directly in&nbsp;SQL: WHERE (hq_scan_media(payload)).rs_payload_est &gt; 0.08.</p>
           </div>
         </div>
 
@@ -2122,7 +2118,7 @@
 <span class="tok-kw">WHERE</span> m.lsb_suspicious
    <span class="tok-kw">OR</span> m.trailing_bytes &gt;= 16;</pre>
             <div class="specimen-out">
-              <div><span class="tok-ok">bmp_stego</span> · rs=39.3% · suspicious=<span class="tok-ok">t</span> · jpeg_trail=<span class="tok-ok">276 B</span></div>
+              <div><span class="tok-ok">bmp_stego</span> · rs=39.3% · suspicious=<span class="tok-ok">t</span> · jpeg_trail=<span class="tok-ok">276&nbsp;B</span></div>
             </div>
           </figure>
 
@@ -2149,10 +2145,8 @@
       <div class="wrap split-layout">
         <div class="sticky-col">
           <div class="section-num" data-i18n="cap_num">04 / Capabilities</div>
-          <h2 data-i18n="cap_title">Native SQL primitives backed by a 7+ GB/s systems core.</h2>
-          <p class="sec-lead" data-i18n="cap_sub">
-            Run pg_hqsphere inside PostgreSQL 14–18 with zero sidecar search clusters, or link the standalone Rust/C core (libhq_sphere.a + hqs CLI) directly into your own service.
-          </p>
+          <h2 data-i18n="cap_title">Native SQL primitives backed by&nbsp;a&nbsp;7+&nbsp;GB/s systems core.</h2>
+          <p class="sec-lead" data-i18n="cap_sub">Run pg_hqsphere inside PostgreSQL&nbsp;14–18 with zero sidecar search clusters, or&nbsp;link the&nbsp;standalone Rust/C core (libhq_sphere.a&nbsp;+ hqs CLI) directly into your own service.</p>
         </div>
 
         <ol class="spec-list">
@@ -2160,10 +2154,10 @@
             <span class="spec-idx">01</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c1_t">Exact Hamming &amp; pHash GIN Index</h3>
+                <h3 data-i18n="c1_t">Exact Hamming &amp;&nbsp;pHash GIN Index</h3>
                 <span class="spec-meta">hq_mih_gin_ops · &amp;?</span>
               </div>
-              <p data-i18n="c1_p">Splits 64-bit hashes into 4 tagged 16-bit sub-blocks inside a native transactional PostgreSQL GIN index (full ACID, MVCC, WAL, VACUUM). Our custom C selectivity estimator (1 - (1 - 1/65536)^M) achieves automatic Bitmap Index Scan across k = 0..11 including generic prepared plans.</p>
+              <p data-i18n="c1_p">Splits 64-bit hashes into 4&nbsp;tagged 16-bit sub-blocks inside a&nbsp;native transactional PostgreSQL GIN index (full ACID, MVCC, WAL, VACUUM). Our custom C selectivity estimator (1 - (1 - 1/65536)^M) achieves automatic Bitmap Index Scan across&nbsp;k&nbsp;=&nbsp;0..11 including generic prepared plans.</p>
             </div>
           </li>
 
@@ -2174,7 +2168,7 @@
                 <h3 data-i18n="c2_t">56-Byte Harmonic + Quaternion Fingerprinting</h3>
                 <span class="spec-meta">hq_fingerprint · HQS1</span>
               </div>
-              <p data-i18n="c2_p">Compresses any binary payload into 56 bytes via 4 branchless hardware POPCNT instructions. Band energies (hq_d_inv) are invariant to bitwise XOR inversion and block shuffling; the Hamilton quaternion (hq_delta_theta) catches even two swapped 8-byte blocks inside 100 MiB of noise (173.8°).</p>
+              <p data-i18n="c2_p">Compresses any binary payload into 56&nbsp;bytes via 4&nbsp;branchless hardware POPCNT instructions. Band energies (hq_d_inv) are invariant to&nbsp;bitwise XOR inversion and&nbsp;block shuffling; the&nbsp;Hamilton quaternion (hq_delta_theta) catches even two&nbsp;swapped 8-byte blocks inside 100&nbsp;MiB of&nbsp;noise (173.8°).</p>
             </div>
           </li>
 
@@ -2182,10 +2176,10 @@
             <span class="spec-idx">03</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c3_t">O(1) Entropy X-Ray &amp; Multi-Format LSB Stego</h3>
+                <h3 data-i18n="c3_t">O(1) Entropy X-Ray &amp;&nbsp;Multi-Format LSB Stego</h3>
                 <span class="spec-meta">hq_scan · hq_scan_media</span>
               </div>
-              <p data-i18n="c3_p">hq_scan runs 4.3× faster than Shannon entropy without false alarms on 13+ UTF-8/UTF-16 scripts and catches 256 B embedded payloads. hq_scan_media adds RS + Chi-Square LSB steganalysis and EOF trailer checks for PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG.</p>
+              <p data-i18n="c3_p">hq_scan runs 4.3× faster than Shannon entropy without false alarms on&nbsp;13+ UTF-8/UTF-16 scripts and&nbsp;catches 256&nbsp;B embedded payloads. hq_scan_media adds RS + Chi-Square LSB steganalysis and&nbsp;EOF trailer checks for&nbsp;PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and&nbsp;JPEG.</p>
             </div>
           </li>
 
@@ -2193,10 +2187,10 @@
             <span class="spec-idx">04</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c4_t">Unicode SimHash &amp; Hardware POPCNT in SQL</h3>
+                <h3 data-i18n="c4_t">Unicode SimHash &amp;&nbsp;Hardware POPCNT in&nbsp;SQL</h3>
                 <span class="spec-meta">hq_simhash · hq_hamming</span>
               </div>
-              <p data-i18n="c4_p">Generate 64-bit Unicode SimHash signatures on INSERT/UPDATE and query near-duplicate listings, articles, phishing templates, or log bursts directly in SQL without maintaining an external Elasticsearch cluster.</p>
+              <p data-i18n="c4_p">Generate 64-bit Unicode SimHash signatures on&nbsp;INSERT/UPDATE and&nbsp;query near-duplicate listings, articles, phishing templates, or&nbsp;log bursts directly in&nbsp;SQL without maintaining an&nbsp;external Elasticsearch cluster.</p>
             </div>
           </li>
 
@@ -2204,10 +2198,10 @@
             <span class="spec-idx">05</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c5_t">Modular 5-Crate Rust Workspace &amp; C ABI</h3>
-                <span class="spec-meta">hq-core (1 dep) · 2.0 MB .so</span>
+                <h3 data-i18n="c5_t">Modular 5-Crate Rust Workspace &amp;&nbsp;C ABI</h3>
+                <span class="spec-meta">hq-core (1&nbsp;dep) · 2.0&nbsp;MB .so</span>
               </div>
-              <p data-i18n="c5_p">Zero-allocation extern "C" staticlib boundary (hq-ffi → libhq_sphere.a) links only hq-core (1 dep: rayon) + hq-stego, keeping pg_hqsphere.so at 2.0 MB. Ready for DuckDB, SQLite, Go, Python, or C++ DLP gateways at 7.07 GB/s on 10 cores.</p>
+              <p data-i18n="c5_p">Zero-allocation extern "C" staticlib boundary (hq-ffi&nbsp;→ libhq_sphere.a) links only hq-core (1&nbsp;dep: rayon) + hq-stego, keeping pg_hqsphere.so&nbsp;at&nbsp;2.0&nbsp;MB. Ready for&nbsp;DuckDB, SQLite, Go, Python, or&nbsp;C++ DLP gateways at&nbsp;7.07&nbsp;GB/s on&nbsp;10&nbsp;cores.</p>
             </div>
           </li>
 
@@ -2215,10 +2209,10 @@
             <span class="spec-idx">06</span>
             <div>
               <div class="spec-head">
-                <h3 data-i18n="c6_t">Portable .hqsnap / .hqlog Artifacts &amp; Zero-Daemon CLI</h3>
+                <h3 data-i18n="c6_t">Portable .hqsnap / .hqlog Artifacts &amp;&nbsp;Zero-Daemon CLI</h3>
                 <span class="spec-meta">hqs · SARIF 2.1.0 · CRC32</span>
               </div>
-              <p data-i18n="c6_p">Single static binary for directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96 B/window stream telemetry (hqs watch → .hqlog), direct SQL export into pg_hqsphere, and compact HQS3 SimHash search.</p>
+              <p data-i18n="c6_p">Single static binary for&nbsp;directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96&nbsp;B/window stream telemetry (hqs watch&nbsp;→ .hqlog), direct SQL export into pg_hqsphere, and&nbsp;compact HQS3 SimHash search.</p>
             </div>
           </li>
         </ol>
@@ -2229,11 +2223,9 @@
     <section id="architecture" class="band tinted">
       <div class="wrap arch-grid">
         <div>
-          <div class="section-num" data-i18n="arch_num">05 / Architecture &amp; Use Cases</div>
-          <h2 data-i18n="arch_title">Why 0% False Negatives works inside standard PostgreSQL GIN.</h2>
-          <p class="sec-lead" style="margin-bottom:24px" data-i18n="arch_sub">
-            By the Pigeonhole Principle, if two 64-bit hashes differ in at most k bits, at least one of four 16-bit sub-blocks differs in at most floor(k / 4) bits. PostgreSQL GIN indexes those four tagged tokens transactionally.
-          </p>
+          <div class="section-num" data-i18n="arch_num">05 / Architecture &amp;&nbsp;Use Cases</div>
+          <h2 data-i18n="arch_title">Why 0%&nbsp;False Negatives works inside standard PostgreSQL GIN.</h2>
+          <p class="sec-lead" style="margin-bottom:24px" data-i18n="arch_sub">By&nbsp;the&nbsp;Pigeonhole Principle, if&nbsp;two&nbsp;64-bit hashes differ in&nbsp;at&nbsp;most&nbsp;k bits, at&nbsp;least one&nbsp;of&nbsp;four 16-bit sub-blocks differs in&nbsp;at&nbsp;most floor(k / 4) bits. PostgreSQL GIN indexes those four tagged tokens transactionally.</p>
 
           <div class="diagram-frame">
             <svg class="diagram-svg" viewBox="0 0 460 230" role="img" aria-label="Architecture diagram: 64-bit hash split into 4x16-bit GIN tokens, queried with hq_mih_probes and exact POPCNT filter for 0% FN">
@@ -2266,32 +2258,30 @@
               <rect x="12" y="190" width="436" height="32" rx="4" fill="var(--surface)" stroke="var(--ok)" />
               <text x="24" y="210" fill="var(--ok)" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600">hq_hamming(hash, q) &lt;= k  →  Exact Result · 0% False Negatives</text>
             </svg>
-            <div class="diagram-caption" data-i18n="diag_cap">
-              C ABI boundary: pg_hqsphere.c (PGXS) → libhq_sphere.a (Rust staticlib, zero cross-FFI heap ownership).
-            </div>
+            <div class="diagram-caption" data-i18n="diag_cap">C ABI boundary: pg_hqsphere.c (PGXS)&nbsp;→ libhq_sphere.a&nbsp;(Rust staticlib, zero cross-FFI heap ownership).</div>
           </div>
         </div>
 
         <ul class="use-list">
           <li class="use-item">
-            <div class="use-kicker">Media &amp; Marketplaces</div>
-            <h3 data-i18n="u1_t">Exact pHash / dHash Image &amp; Video Deduplication</h3>
-            <p data-i18n="u1_p">Index millions of perceptual hashes inside PostgreSQL. Query k &le; 7 neighbors in ~1.5 ms inside normal ACID transactions alongside tenant, price, and moderation filters.</p>
+            <div class="use-kicker">Media&nbsp;&amp; Marketplaces</div>
+            <h3 data-i18n="u1_t">Exact pHash / dHash Image &amp;&nbsp;Video Deduplication</h3>
+            <p data-i18n="u1_p">Index millions of&nbsp;perceptual hashes inside PostgreSQL. Query&nbsp;k&nbsp;&lt;=&nbsp;7&nbsp;neighbors in&nbsp;~1.5&nbsp;ms inside normal ACID transactions alongside tenant, price, and&nbsp;moderation filters.</p>
           </li>
           <li class="use-item">
-            <div class="use-kicker">Trust &amp; Safety</div>
-            <h3 data-i18n="u2_t">Near-Duplicate Text &amp; Anti-Spam in SQL</h3>
-            <p data-i18n="u2_p">Compute 64-bit Unicode SimHash via hq_simhash(text) on write and catch duplicate listings, phishing templates, or coordinated spam bursts with zero recall loss.</p>
+            <div class="use-kicker">Trust&nbsp;&amp; Safety</div>
+            <h3 data-i18n="u2_t">Near-Duplicate Text &amp;&nbsp;Anti-Spam in&nbsp;SQL</h3>
+            <p data-i18n="u2_p">Compute 64-bit Unicode SimHash via hq_simhash(text) on&nbsp;write and&nbsp;catch duplicate listings, phishing templates, or&nbsp;coordinated spam bursts with zero recall loss.</p>
           </li>
           <li class="use-item">
-            <div class="use-kicker">Upload Security &amp; DLP</div>
-            <h3 data-i18n="u3_t">In-Database Steganography &amp; Blob Triage</h3>
-            <p data-i18n="u3_p">Audit bytea uploads with hq_scan(payload) (encrypted blob X-Ray without false alarms on 13+ UTF-8/UTF-16 scripts) and hq_scan_media(payload) (LSB &amp; EOF trailer detection across PNG, WebP, BMP, WAV, JPEG).</p>
+            <div class="use-kicker">Upload Security&nbsp;&amp; DLP</div>
+            <h3 data-i18n="u3_t">In-Database Steganography &amp;&nbsp;Blob Triage</h3>
+            <p data-i18n="u3_p">Audit bytea uploads with hq_scan(payload) (encrypted blob X-Ray without false alarms on&nbsp;13+ UTF-8/UTF-16 scripts) and&nbsp;hq_scan_media(payload) (LSB &amp;&nbsp;EOF trailer detection across PNG, WebP, BMP, WAV, JPEG).</p>
           </li>
           <li class="use-item">
-            <div class="use-kicker">SecOps &amp; OEM Embedding</div>
-            <h3 data-i18n="u4_t">7+ GB/s Standalone Binary Core (Rust / C ABI)</h3>
-            <p data-i18n="u4_p">Link libhq_sphere.a (hq_sphere.h) or run the zero-daemon hqs CLI to cluster malware/firmware via 56-byte XOR-invariant fingerprints and detect block swaps via delta_theta.</p>
+            <div class="use-kicker">SecOps&nbsp;&amp; OEM Embedding</div>
+            <h3 data-i18n="u4_t">7+&nbsp;GB/s Standalone Binary Core (Rust / C ABI)</h3>
+            <p data-i18n="u4_p">Link libhq_sphere.a&nbsp;(hq_sphere.h) or&nbsp;run the&nbsp;zero-daemon hqs CLI to&nbsp;cluster malware/firmware via 56-byte XOR-invariant fingerprints and&nbsp;detect block swaps via delta_theta.</p>
           </li>
         </ul>
       </div>
@@ -2299,18 +2289,18 @@
       <div class="wrap">
         <div class="eco-wrap">
           <div class="eco-head">
-            <div class="eco-kicker" data-i18n="eco_k">v0.2 Ecosystem · Built on HQ-Sphere Core</div>
-            <p class="eco-sub" data-i18n="eco_sub">One shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and browser-side binary forensics.</p>
+            <div class="eco-kicker" data-i18n="eco_k">v0.2 Ecosystem · Built on&nbsp;HQ-Sphere Core</div>
+            <p class="eco-sub" data-i18n="eco_sub">One&nbsp;shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and&nbsp;browser-side binary forensics.</p>
           </div>
           <div class="eco-grid">
             <article class="eco-col">
               <div>
                 <div class="eco-meta">v0.2.0 · PG 14–18 · 5-Crate Workspace</div>
                 <h3>pg_hqsphere + hqs CLI</h3>
-                <p data-i18n="eco1_p">Native PostgreSQL GIN extension (2.0 MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and zero-alloc C ABI.</p>
+                <p data-i18n="eco1_p">Native PostgreSQL GIN extension (2.0&nbsp;MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and&nbsp;zero-alloc C ABI.</p>
               </div>
               <div>
-                <a class="btn" href="https://github.com/ANYCRUDE/pg_hqsphere/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer" data-i18n="eco1_btn">Release v0.2.0 ↗</a>
+                <a class="btn" href="https://github.com/ANYCRUDE/pg_hqsphere/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer" data-i18n="eco1_btn">Release v0.2.0&nbsp;↗</a>
               </div>
             </article>
 
@@ -2318,10 +2308,10 @@
               <div>
                 <div class="eco-meta">GitHub Action · 4s CI · SARIF 2.1.0</div>
                 <h3>ANYCRUDE/hqs-audit-action@v1</h3>
-                <p data-i18n="eco2_p">Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to GitHub Security, and supply-chain .hqsnap baseline diffing.</p>
+                <p data-i18n="eco2_p">Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to&nbsp;GitHub Security, and&nbsp;supply-chain .hqsnap baseline diffing.</p>
               </div>
               <div>
-                <a class="btn" href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer" data-i18n="eco2_btn">Use GitHub Action ↗</a>
+                <a class="btn" href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer" data-i18n="eco2_btn">Use GitHub Action&nbsp;↗</a>
               </div>
             </article>
 
@@ -2329,10 +2319,10 @@
               <div>
                 <div class="eco-meta" data-i18n="eco3_m">Zero-Backend Web App · Live Demo</div>
                 <h3>HQ-Inspector</h3>
-                <p data-i18n="eco3_p">Inspect .hqsnap audits, run algebraic v1 → v2 diffs, and explore .hqlog entropy timelines 100% locally in your browser (pure-JS DataView + IEEE CRC32, 3 live demos built in).</p>
+                <p data-i18n="eco3_p">Inspect .hqsnap audits, run algebraic v1&nbsp;→ v2 diffs, and&nbsp;explore .hqlog entropy timelines 100% locally in&nbsp;your browser (pure-JS DataView + IEEE CRC32, 3&nbsp;live demos built in).</p>
               </div>
               <div>
-                <a class="btn btn-primary" href="https://anycrude.github.io/hq-inspector/" target="_blank" rel="noopener noreferrer" data-i18n="eco3_btn">Open Live Demo ↗</a>
+                <a class="btn btn-primary" href="https://anycrude.github.io/hq-inspector/" target="_blank" rel="noopener noreferrer" data-i18n="eco3_btn">Open Live Demo&nbsp;↗</a>
               </div>
             </article>
           </div>
@@ -2344,17 +2334,15 @@
     <section id="quickstart" class="band">
       <div class="wrap">
         <div class="section-num" data-i18n="qs_num">06 / Installation</div>
-        <h2 data-i18n="qs_title">Run pg_hqsphere in 60 seconds.</h2>
-        <p class="sec-lead" data-i18n="qs_sub">
-          Start immediately via Docker (PostgreSQL 16 preinstalled), build natively via PGXS for PostgreSQL 14–18, or use the standalone HQ-Sphere Rust/C engine and CLI.
-        </p>
+        <h2 data-i18n="qs_title">Run pg_hqsphere in&nbsp;60&nbsp;seconds.</h2>
+        <p class="sec-lead" data-i18n="qs_sub">Start immediately via Docker (PostgreSQL&nbsp;16 preinstalled), build natively via PGXS for&nbsp;PostgreSQL&nbsp;14–18, or&nbsp;use the&nbsp;standalone HQ-Sphere Rust/C engine and&nbsp;CLI.</p>
 
         <div class="tabs-wrap">
           <div class="tablist" role="tablist" aria-label="Installation and usage examples">
-            <button id="tab-install" role="tab" type="button" aria-selected="true" tabindex="0" data-tab="install" data-i18n="tab_install">1. Docker &amp; PGXS</button>
+            <button id="tab-install" role="tab" type="button" aria-selected="true" tabindex="0" data-tab="install" data-i18n="tab_install">1. Docker &amp;&nbsp;PGXS</button>
             <button id="tab-sql" role="tab" type="button" aria-selected="false" tabindex="-1" data-tab="sql" data-i18n="tab_sql">2. PostgreSQL SQL</button>
             <button id="tab-cli" role="tab" type="button" aria-selected="false" tabindex="-1" data-tab="cli" data-i18n="tab_cli">3. Standalone CLI</button>
-            <button id="tab-rust" role="tab" type="button" aria-selected="false" tabindex="-1" data-tab="rust" data-i18n="tab_rust">4. Rust &amp; C ABI</button>
+            <button id="tab-rust" role="tab" type="button" aria-selected="false" tabindex="-1" data-tab="rust" data-i18n="tab_rust">4. Rust &amp;&nbsp;C ABI</button>
           </div>
 
           <div id="panel-install" role="tabpanel" aria-labelledby="tab-install" tabindex="0">
@@ -2470,21 +2458,19 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
     <section id="licensing" class="band tinted">
       <div class="wrap">
         <div class="section-num" data-i18n="lic_num">07 / Unified Dual Licensing</div>
-        <h2 data-i18n="lic_title">One license covers both pg_hqsphere and HQ-Sphere Core.</h2>
-        <p class="sec-lead" data-i18n="lic_sub">
-          Both the PostgreSQL extension and the underlying Rust/C engine share one AGPL-3.0 + Commercial dual license — you cannot bypass extension licensing by re-wrapping the core engine. All Rust dependencies are MIT / Apache-2.0.
-        </p>
+        <h2 data-i18n="lic_title">One&nbsp;license covers both pg_hqsphere and&nbsp;HQ-Sphere Core.</h2>
+        <p class="sec-lead" data-i18n="lic_sub">Both the&nbsp;PostgreSQL extension and&nbsp;the&nbsp;underlying Rust/C engine share one&nbsp;AGPL-3.0 + Commercial dual license&nbsp;— you cannot bypass extension licensing by&nbsp;re-wrapping the&nbsp;core engine. All&nbsp;Rust dependencies are MIT / Apache-2.0.</p>
 
         <div class="lic-grid">
           <article class="lic-col">
             <div>
               <div class="lic-tag">Open Source</div>
               <h3>GNU AGPL v3.0</h3>
-              <p data-i18n="lic_oss_p">Free for open-source projects, academic research, evaluation, and AGPL-3.0 services.</p>
+              <p data-i18n="lic_oss_p">Free for&nbsp;open-source projects, academic research, evaluation, and&nbsp;AGPL-3.0 services.</p>
               <ul class="lic-list">
-                <li data-i18n="lic_oss_1">Full source for pg_hqsphere, Rust/C core &amp; CLI</li>
-                <li data-i18n="lic_oss_2">Docker &amp; PGXS builds with reproducible 1M-row benchmarks</li>
-                <li data-i18n="lic_oss_3">Free for research &amp; AGPL-compatible deployments</li>
+                <li data-i18n="lic_oss_1">Full source for&nbsp;pg_hqsphere, Rust/C core &amp;&nbsp;CLI</li>
+                <li data-i18n="lic_oss_2">Docker &amp;&nbsp;PGXS builds with reproducible 1M-row benchmarks</li>
+                <li data-i18n="lic_oss_3">Free for&nbsp;research &amp;&nbsp;AGPL-compatible deployments</li>
               </ul>
             </div>
             <div>
@@ -2496,11 +2482,11 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
             <div>
               <div class="lic-tag">PostgreSQL Production</div>
               <h3 data-i18n="lic_pg_t">pg_hqsphere Server</h3>
-              <p data-i18n="lic_pg_p">For SaaS, marketplaces, media, and anti-fraud teams running pg_hqsphere in closed-source PostgreSQL backends.</p>
+              <p data-i18n="lic_pg_p">For&nbsp;SaaS, marketplaces, media, and&nbsp;anti-fraud teams running pg_hqsphere in&nbsp;closed-source PostgreSQL backends.</p>
               <ul class="lic-list">
-                <li data-i18n="lic_pg_1">Closed-source &amp; cloud DB clusters without AGPL disclosure</li>
-                <li data-i18n="lic_pg_2">Exact 0% FN GIN MIH (hq_mih_gin_ops), fingerprinting &amp; X-Ray</li>
-                <li data-i18n="lic_pg_3">Optional enterprise SLA &amp; PG 14–18 packaging support</li>
+                <li data-i18n="lic_pg_1">Closed-source &amp;&nbsp;cloud DB clusters without AGPL disclosure</li>
+                <li data-i18n="lic_pg_2">Exact 0%&nbsp;FN GIN MIH (hq_mih_gin_ops), fingerprinting &amp;&nbsp;X-Ray</li>
+                <li data-i18n="lic_pg_3">Optional enterprise SLA &amp;&nbsp;PG&nbsp;14–18 packaging support</li>
               </ul>
             </div>
             <div>
@@ -2512,11 +2498,11 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
             <div>
               <div class="lic-tag">Core Engine OEM / SDK</div>
               <h3 data-i18n="lic_oem_t">HQ-Sphere Core OEM</h3>
-              <p data-i18n="lic_oem_p">For security &amp; database vendors embedding libhq_sphere.a or the Rust crate into proprietary products.</p>
+              <p data-i18n="lic_oem_p">For&nbsp;security &amp;&nbsp;database vendors embedding libhq_sphere.a&nbsp;or&nbsp;the&nbsp;Rust crate into proprietary products.</p>
               <ul class="lic-list">
-                <li data-i18n="lic_oem_1">Embed into closed-source DLP, EDR, SIEM &amp; backup gateways</li>
+                <li data-i18n="lic_oem_1">Embed into closed-source DLP, EDR, SIEM &amp;&nbsp;backup gateways</li>
                 <li data-i18n="lic_oem_2">100% permissive MIT / Apache-2.0 dependency tree</li>
-                <li data-i18n="lic_oem_3">Custom bindings (DuckDB, ClickHouse, Python, Go) &amp; OEM bundle</li>
+                <li data-i18n="lic_oem_3">Custom bindings (DuckDB, ClickHouse, Python, Go) &amp;&nbsp;OEM bundle</li>
               </ul>
             </div>
             <div>
@@ -2525,16 +2511,14 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
           </article>
         </div>
 
-        <p class="footnote" data-i18n="contrib_note">
-          Contributors welcome: PRs for PostgreSQL packaging, DuckDB/SQLite/Python bindings, and comparative benchmarks are open under CONTRIBUTING.md and CLA.md.
-        </p>
+        <p class="footnote" data-i18n="contrib_note">Contributors welcome: PRs for&nbsp;PostgreSQL packaging, DuckDB/SQLite/Python bindings, and&nbsp;comparative benchmarks are open under CONTRIBUTING.md and&nbsp;CLA.md.</p>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap footer-inner">
-      <div>&copy; 2026 pg_hqsphere &amp; HQ-Sphere · Zhdan Parfenov · AGPL-3.0 / Commercial</div>
+      <div>&copy; 2026 pg_hqsphere&nbsp;&amp; HQ-Sphere · Zhdan Parfenov · AGPL-3.0 / Commercial</div>
       <div class="footer-links">
         <a href="https://github.com/ANYCRUDE/pg_hqsphere" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer">GitHub Action</a>
@@ -2592,90 +2576,90 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         nav_cap: 'Capabilities',
         nav_start: 'Install',
         nav_lic: 'Licensing',
-        theme_to_dark: 'Switch to dark theme',
-        theme_to_light: 'Switch to light theme',
-        hero_spec: 'pg_ (PostgreSQL 14–18) · hq (Harmonic Quaternion) · sphere (4D binary unit sphere)',
+        theme_to_dark: 'Switch to\u00A0dark theme',
+        theme_to_light: 'Switch to\u00A0light theme',
+        hero_spec: 'pg_ (PostgreSQL\u00A014–18) · hq (Harmonic Quaternion) · sphere (4D binary unit sphere)',
         hero_spec_note: '',
-        hero_title: 'Exact Hamming search inside PostgreSQL — with zero false negatives.',
-        hero_lead: 'pg_hqsphere adds transactional 0% FN pHash & SimHash GIN indexing (up to 321× faster than Seq Scan on 1M rows), 56-byte binary structural fingerprinting, and O(1)-RAM steganography X-Ray directly into SQL — backed by the 7+ GB/s HQ-Sphere engine.',
-        cta_start: 'Install in 60s',
+        hero_title: 'Exact Hamming search inside PostgreSQL\u00A0— with zero false negatives.',
+        hero_lead: 'pg_hqsphere adds transactional 0%\u00A0FN pHash &\u00A0SimHash GIN indexing (up\u00A0to\u00A0321× faster than Seq Scan on\u00A01M\u00A0rows), 56-byte binary structural fingerprinting, and\u00A0O(1)-RAM steganography X-Ray directly into SQL\u00A0— backed by\u00A0the\u00A07+\u00A0GB/s HQ-Sphere engine.',
+        cta_start: 'Install in\u00A060s',
         cta_bench: 'Benchmarks',
         cta_lic: 'Commercial license',
-        kpi_pg: 'PG 1M GIN MIH (0.12 ms)',
+        kpi_pg: 'PG\u00A01M GIN MIH (0.12\u00A0ms)',
         kpi_fn: 'Pigeonhole guarantee',
         kpi_speed: 'HQ-Sphere Rust/C core',
         kpi_size: 'Binary + quaternion FP',
-        pain_num: '01 / The Pain We Cure',
-        pain_title: 'Three production headaches PostgreSQL can’t solve out of the box.',
-        pain_sub: 'Standard B-tree only matches exact equality (hash = X). The moment you need fuzzy similarity, near-duplicate protection, or binary anomaly checks, teams end up with slow full-table scans or fragile sidecar clusters.',
-        lbl_pain: '✕ The Pain',
-        lbl_cure: '✓ With pg_hqsphere',
-        p1_bad_t: 'Full-table scans or maintaining a second database',
-        p1_bad_p: 'Searching “find all image pHashes or text SimHashes within 7 bits” forces PostgreSQL into a 39–400 ms Seq Scan. Spinning up Elasticsearch, Redis, or Milvus just for Hamming dedup breaks ACID transactions and doubles ops overhead.',
-        p1_good_t: '0.12–1.46 ms native GIN index inside PostgreSQL',
-        p1_good_p: 'One CREATE INDEX using hq_mih_gin_ops gives up to 321× speedup on 1M rows inside your existing ACID/MVCC/WAL transactions — filter by tenant, price, and Hamming radius in one SQL query.',
+        pain_num: '01 / The\u00A0Pain We\u00A0Cure',
+        pain_title: 'Three production headaches PostgreSQL can’t solve out\u00A0of\u00A0the\u00A0box.',
+        pain_sub: 'Standard B-tree only matches exact equality (hash\u00A0=\u00A0X). The\u00A0moment you need fuzzy similarity, near-duplicate protection, or\u00A0binary anomaly checks, teams end up\u00A0with slow full-table scans or\u00A0fragile sidecar clusters.',
+        lbl_pain: '✕\u00A0The\u00A0Pain',
+        lbl_cure: '✓\u00A0With pg_hqsphere',
+        p1_bad_t: 'Full-table scans or\u00A0maintaining a\u00A0second database',
+        p1_bad_p: 'Searching “find all\u00A0image pHashes or\u00A0text SimHashes within 7\u00A0bits” forces PostgreSQL into a\u00A039–400\u00A0ms Seq Scan. Spinning up\u00A0Elasticsearch, Redis, or\u00A0Milvus just for\u00A0Hamming dedup breaks ACID transactions and\u00A0doubles ops overhead.',
+        p1_good_t: '0.12–1.46\u00A0ms native GIN index inside PostgreSQL',
+        p1_good_p: 'One\u00A0CREATE INDEX using hq_mih_gin_ops gives up\u00A0to\u00A0321× speedup on\u00A01M\u00A0rows inside your existing ACID/MVCC/WAL transactions\u00A0— filter by\u00A0tenant, price, and\u00A0Hamming radius in\u00A0one\u00A0SQL query.',
         p2_bad_t: 'Approximate ANN indexes silently miss real matches',
-        p2_bad_p: 'HNSW and IVFFlat trade recall for speed — dropping 3–15% of real matches, especially after deletes and updates. In fraud, copyright, or malware deduplication, a silent miss is a production incident.',
-        p2_good_t: 'Mathematically proved 0% False Negatives',
-        p2_good_p: 'Multi-Index Hashing (Pigeonhole Principle) guarantees that every row within Hamming distance k is visited — zero missed duplicates, zero index drift after DELETE/UPDATE/VACUUM.',
-        p3_bad_t: 'Entropy scanners choke at 90 MB/s and false-alarm on multilingual UTF-8',
-        p3_bad_p: 'Classic 256-bin Shannon entropy misclassifies dense multilingual UTF-8 (CJK, Cyrillic, Arabic, European scripts), JSON, and hex logs as “encrypted”, burns CPU on large uploads, and is blind to subtle block-reordering tampering.',
-        p3_good_t: '400 MB/s Dipole-Gated X-Ray & 56 B Fingerprints',
-        p3_good_p: 'hq_scan runs 4.38× faster in O(1) RAM without false alarms across 13+ UTF-8/UTF-16 scripts and catches 256 B hidden plaintext inside encrypted blobs; hq_fingerprint detects XOR inversion and block swaps in 56 bytes.',
-        bench_num: '02 / Visual Comparison & Benchmarks',
-        bench_title: '99.992% of the table is never even touched.',
-        bench_sub: 'Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL 14.20, shared_buffers=256MB, zero planner hints).',
-        inf1_k: '1,000,016 Rows in PostgreSQL · Visual Pruning Map',
-        inf1_t: 'Each square = 10,000 rows read from disk/cache',
+        p2_bad_p: 'HNSW and\u00A0IVFFlat trade recall for\u00A0speed\u00A0— dropping 3–15% of\u00A0real matches, especially after deletes and\u00A0updates. In\u00A0fraud, copyright, or\u00A0malware deduplication, a\u00A0silent miss is\u00A0a\u00A0production incident.',
+        p2_good_t: 'Mathematically proved 0%\u00A0False Negatives',
+        p2_good_p: 'Multi-Index Hashing (Pigeonhole Principle) guarantees that every row within Hamming distance\u00A0k is\u00A0visited\u00A0— zero missed duplicates, zero index drift after DELETE/UPDATE/VACUUM.',
+        p3_bad_t: 'Entropy scanners choke at\u00A090\u00A0MB/s and\u00A0false-alarm on\u00A0multilingual UTF-8',
+        p3_bad_p: 'Classic 256-bin Shannon entropy misclassifies dense multilingual UTF-8 (CJK, Cyrillic, Arabic, European scripts), JSON, and\u00A0hex logs as\u00A0“encrypted”, burns CPU on\u00A0large uploads, and\u00A0is\u00A0blind to\u00A0subtle block-reordering tampering.',
+        p3_good_t: '400\u00A0MB/s Dipole-Gated X-Ray &\u00A056\u00A0B Fingerprints',
+        p3_good_p: 'hq_scan runs 4.38× faster in\u00A0O(1) RAM without false alarms across 13+ UTF-8/UTF-16 scripts and\u00A0catches 256\u00A0B hidden plaintext inside encrypted blobs; hq_fingerprint detects XOR inversion and\u00A0block swaps in\u00A056\u00A0bytes.',
+        bench_num: '02 / Visual Comparison &\u00A0Benchmarks',
+        bench_title: '99.992% of\u00A0the\u00A0table is\u00A0never even touched.',
+        bench_sub: 'Reproducible directly from pg_hqsphere/sql/bench_skewed_and_1m.sql and\u00A0examples/. Hardware: Apple M1 Pro (10-core, PostgreSQL\u00A014.20, shared_buffers=256MB, zero planner hints).',
+        inf1_k: '1,000,016 Rows in\u00A0PostgreSQL · Visual Pruning Map',
+        inf1_t: 'Each square\u00A0=\u00A010,000\u00A0rows read from disk/cache',
         inf_seq_t: 'PostgreSQL Seq Scan',
-        inf_seq_s: '1,000,016 rows checked · 5,406 buffers · 100% scanned',
+        inf_seq_s: '1,000,016\u00A0rows checked · 5,406 buffers · 100% scanned',
         inf_hq_t: 'pg_hqsphere GIN MIH (k=3)',
-        inf_hq_s: 'Only 76 rows checked · 85 buffers · 99.992% skipped · 0% FN',
+        inf_hq_s: 'Only 76\u00A0rows checked · 85 buffers · 99.992% skipped · 0%\u00A0FN',
         inf2_k: 'Head-to-Head Advantage Matrix',
-        inf2_t: 'pg_hqsphere vs. status-quo stacks',
+        inf2_t: 'pg_hqsphere vs.\u00A0status-quo stacks',
         cm_h1: 'Criterion',
         cm_h3: 'Alternatives',
         cm_1: 'Missed matches (FN)',
-        cm_1w: '✓ 0% exact',
-        cm_1a: '✕ 3–15% (HNSW)',
+        cm_1w: '✓\u00A00% exact',
+        cm_1a: '✕\u00A03–15% (HNSW)',
         cm_2: '1M Hamming query',
-        cm_3: 'Transactions & WAL',
-        cm_3w: '✓ Native ACID',
-        cm_3a: '✕ Sync lag (Sidecar)',
+        cm_3: 'Transactions &\u00A0WAL',
+        cm_3w: '✓\u00A0Native ACID',
+        cm_3a: '✕\u00A0Sync lag (Sidecar)',
         cm_4: 'UTF-8 / hex noise',
-        cm_4a: '✕ False alarms',
+        cm_4a: '✕\u00A0False alarms',
         cm_5: 'Stego X-Ray speed',
         cm_6: 'Binary fingerprint',
-        cm_6a: '✕ 1-core / no swap',
-        b1_t: 'PostgreSQL 1M-row exact Hamming latency (lower is better)',
-        b2_t: 'HQ-Sphere Core throughput (higher is better)',
-        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) on 1M Uniform & Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)',
+        cm_6a: '✕\u00A01-core / no\u00A0swap',
+        b1_t: 'PostgreSQL\u00A01M-row exact Hamming latency (lower is\u00A0better)',
+        b2_t: 'HQ-Sphere Core throughput (higher is\u00A0better)',
+        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) on\u00A01M Uniform &\u00A0Skewed/Clustered 64-bit hashes + Core baselines (zero planner hints)',
         th_query: 'Workload / Query',
         th_plan: 'Auto Plan (Est. / Actual)',
         th_pruned: 'Pruned / Buffers',
         th_time: 'Execution',
         th_speed: 'Speedup',
-        bench_bound: 'Honest boundary: use &? GIN MIH strictly for k = 0..11 (at k >= 12, query directly with hq_hamming(hash, q) <= k). Skewed GIN compresses to 36 MB (3.32 s build) with 0 missing / 0 extra rows verified via bidirectional EXCEPT.',
-        bench_raw_link: 'Verbatim EXPLAIN (ANALYZE, BUFFERS) logs ↗',
+        bench_bound: 'Honest boundary: use &? GIN MIH strictly for\u00A0k\u00A0=\u00A00..11 (at\u00A0k\u00A0>=\u00A012, query directly with hq_hamming(hash, q) <= k). Skewed GIN compresses to\u00A036\u00A0MB (3.32\u00A0s build) with 0\u00A0missing / 0\u00A0extra rows verified via bidirectional EXCEPT.',
+        bench_raw_link: 'Verbatim EXPLAIN (ANALYZE, BUFFERS) logs\u00A0↗',
         stego_num: '03 / Multi-Format Stego Auto-Detector',
-        stego_title: 'One function catches hidden LSB payloads & EOF trailers across 6 formats.',
-        stego_sub: 'Pass raw bytea to hq_scan_media(payload) in PostgreSQL or run hqs scan --media in CLI. Magic-byte auto-detection unpacks PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG — with a 16 MP OOM guard and zero false alarms on flat UI screenshots.',
+        stego_title: 'One\u00A0function catches hidden LSB payloads &\u00A0EOF trailers across 6\u00A0formats.',
+        stego_sub: 'Pass raw bytea to\u00A0hq_scan_media(payload) in\u00A0PostgreSQL or\u00A0run hqs scan --media in\u00A0CLI. Magic-byte auto-detection unpacks PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and\u00A0JPEG\u00A0— with a\u00A016\u00A0MP OOM guard and\u00A0zero false alarms on\u00A0flat UI screenshots.',
         st_m_k: 'Format Capability Matrix · Auto Magic-Byte Detection',
-        st_m_t: 'What hq_scan_media catches out of the box',
+        st_m_t: 'What hq_scan_media catches out\u00A0of\u00A0the\u00A0box',
         st_h1: 'Format',
         st_h2: 'EOF Trailer',
         st_h3: 'Spatial / PCM LSB',
-        st_png_eof: '✓ After IEND',
-        st_riff_eof: '✓ After RIFF',
-        st_bmp_eof: '✓ Pixel End',
-        st_jpg_eof: '✓ After FF D9',
-        st_wav_lsb: '✓ 2nd-order RS',
-        st_lossy_na: '— Lossy DCT',
-        st_m_note: 'Built with 100% pure-Rust MIT/Apache-2.0 decoders (png, image-webp). Flat UI guard (is_flat_synthetic) prevents false alarms on solid UI screenshots — yet catches LSB the moment hidden bits break pixel flatness.',
-        st_r_k: 'Live Proof · Real macOS Photos, Audio & UI Screenshot',
-        st_r_t: 'Injected LSB % vs. Measured RS Estimate (scale 0–55%)',
-        st_leg_clean: 'Clean (0 FP)',
-        st_leg_alert: 'Red line = 12% alarm gate',
+        st_png_eof: '✓\u00A0After IEND',
+        st_riff_eof: '✓\u00A0After RIFF',
+        st_bmp_eof: '✓\u00A0Pixel End',
+        st_jpg_eof: '✓\u00A0After FF D9',
+        st_wav_lsb: '✓\u00A02nd-order RS',
+        st_lossy_na: '—\u00A0Lossy DCT',
+        st_m_note: 'Built with 100% pure-Rust MIT/Apache-2.0 decoders (png, image-webp). Flat UI guard (is_flat_synthetic) prevents false alarms on\u00A0solid UI screenshots\u00A0— yet catches LSB the\u00A0moment hidden bits break pixel flatness.',
+        st_r_k: 'Live Proof · Real macOS Photos, Audio &\u00A0UI Screenshot',
+        st_r_t: 'Injected LSB % vs.\u00A0Measured RS Estimate (scale 0–55%)',
+        st_leg_clean: 'Clean (0\u00A0FP)',
+        st_leg_alert: 'Red line\u00A0=\u00A012% alarm gate',
         st_leg_edge: 'Measured below gate',
         st_row1: 'Clean photo (PNG / WebP VP8L / BMP)',
         st_row2: 'Clean 16-bit WAV audio (Funk.aiff)',
@@ -2688,72 +2672,72 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         st_row9: 'Flat UI screenshot · 30% random LSB',
         st_row10: 'WebP Lossless (VP8L) · 30% random LSB',
         st_row11: 'PNG photo · 40% random LSB',
-        st_eof_lbl: 'EOF Trailer (+537 B ZIP in PNG, WebP, JPEG, WAV):',
-        st_r_note: 'RS estimates payload density within ~±1% across real photographs, WebP VP8L, BMP, and UI PNGs. Need stricter sensitivity below 12%? Filter directly in SQL: WHERE (hq_scan_media(payload)).rs_payload_est > 0.08.',
+        st_eof_lbl: 'EOF Trailer (+537\u00A0B ZIP in\u00A0PNG, WebP, JPEG, WAV):',
+        st_r_note: 'RS estimates payload density within ~±1% across real photographs, WebP VP8L, BMP, and\u00A0UI PNGs. Need stricter sensitivity below 12%? Filter directly in\u00A0SQL: WHERE (hq_scan_media(payload)).rs_payload_est > 0.08.',
         cap_num: '04 / Capabilities',
-        cap_title: 'Native SQL primitives backed by a 7+ GB/s systems core.',
-        cap_sub: 'Run pg_hqsphere inside PostgreSQL 14–18 with zero sidecar search clusters, or link the standalone Rust/C core (libhq_sphere.a + hqs CLI) directly into your own service.',
-        c1_t: 'Exact Hamming & pHash GIN Index',
-        c1_p: 'Splits 64-bit hashes into 4 tagged 16-bit sub-blocks inside a native transactional PostgreSQL GIN index (full ACID, MVCC, WAL, VACUUM). Our custom C selectivity estimator (1 - (1 - 1/65536)^M) achieves automatic Bitmap Index Scan across k = 0..11 including generic prepared plans.',
+        cap_title: 'Native SQL primitives backed by\u00A0a\u00A07+\u00A0GB/s systems core.',
+        cap_sub: 'Run pg_hqsphere inside PostgreSQL\u00A014–18 with zero sidecar search clusters, or\u00A0link the\u00A0standalone Rust/C core (libhq_sphere.a\u00A0+ hqs CLI) directly into your own service.',
+        c1_t: 'Exact Hamming &\u00A0pHash GIN Index',
+        c1_p: 'Splits 64-bit hashes into 4\u00A0tagged 16-bit sub-blocks inside a\u00A0native transactional PostgreSQL GIN index (full ACID, MVCC, WAL, VACUUM). Our custom C selectivity estimator (1 - (1 - 1/65536)^M) achieves automatic Bitmap Index Scan across\u00A0k\u00A0=\u00A00..11 including generic prepared plans.',
         c2_t: '56-Byte Harmonic + Quaternion Fingerprinting',
-        c2_p: 'Compresses any binary payload into 56 bytes via 4 branchless hardware POPCNT instructions. Band energies (hq_d_inv) are invariant to bitwise XOR inversion and block shuffling; the Hamilton quaternion (hq_delta_theta) catches even two swapped 8-byte blocks inside 100 MiB of noise (173.8°).',
-        c3_t: 'O(1) Entropy X-Ray & Multi-Format LSB Stego',
-        c3_p: 'hq_scan runs 4.3× faster than Shannon entropy without false alarms on 13+ UTF-8/UTF-16 scripts and catches 256 B embedded payloads. hq_scan_media adds RS + Chi-Square LSB steganalysis and EOF trailer checks for PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and JPEG.',
-        c4_t: 'Unicode SimHash & Hardware POPCNT in SQL',
-        c4_p: 'Generate 64-bit Unicode SimHash signatures on INSERT/UPDATE and query near-duplicate listings, articles, phishing templates, or log bursts directly in SQL without maintaining an external Elasticsearch cluster.',
-        c5_t: 'Modular 5-Crate Rust Workspace & C ABI',
-        c5_p: 'Zero-allocation extern "C" staticlib boundary (hq-ffi → libhq_sphere.a) links only hq-core (1 dep: rayon) + hq-stego, keeping pg_hqsphere.so at 2.0 MB. Ready for DuckDB, SQLite, Go, Python, or C++ DLP gateways at 7.07 GB/s on 10 cores.',
-        c6_t: 'Portable .hqsnap / .hqlog Artifacts & Zero-Daemon CLI',
-        c6_p: 'Single static binary for directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96 B/window stream telemetry (hqs watch → .hqlog), direct SQL export into pg_hqsphere, and compact HQS3 SimHash search.',
-        arch_num: '05 / Architecture & Use Cases',
-        arch_title: 'Why 0% False Negatives works inside standard PostgreSQL GIN.',
-        arch_sub: 'By the Pigeonhole Principle, if two 64-bit hashes differ in at most k bits, at least one of four 16-bit sub-blocks differs in at most floor(k / 4) bits. PostgreSQL GIN indexes those four tagged tokens transactionally.',
-        diag_cap: 'C ABI boundary: pg_hqsphere.c (PGXS) → libhq_sphere.a (Rust staticlib, zero cross-FFI heap ownership).',
-        u1_t: 'Exact pHash / dHash Image & Video Deduplication',
-        u1_p: 'Index millions of perceptual hashes inside PostgreSQL. Query k <= 7 neighbors in ~1.5 ms inside normal ACID transactions alongside tenant, price, and moderation filters.',
-        u2_t: 'Near-Duplicate Text & Anti-Spam in SQL',
-        u2_p: 'Compute 64-bit Unicode SimHash via hq_simhash(text) on write and catch duplicate listings, phishing templates, or coordinated spam bursts with zero recall loss.',
-        u3_t: 'In-Database Steganography & Blob Triage',
-        u3_p: 'Audit bytea uploads with hq_scan(payload) (encrypted blob X-Ray without false alarms on 13+ UTF-8/UTF-16 scripts) and hq_scan_media(payload) (LSB & EOF trailer detection across PNG, WebP, BMP, WAV, JPEG).',
-        u4_t: '7+ GB/s Standalone Binary Core (Rust / C ABI)',
-        u4_p: 'Link libhq_sphere.a (hq_sphere.h) or run the zero-daemon hqs CLI to cluster malware/firmware via 56-byte XOR-invariant fingerprints and detect block swaps via delta_theta.',
-        eco_k: 'v0.2 Ecosystem · Built on HQ-Sphere Core',
-        eco_sub: 'One shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and browser-side binary forensics.',
-        eco1_p: 'Native PostgreSQL GIN extension (2.0 MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and zero-alloc C ABI.',
-        eco1_btn: 'Release v0.2.0 ↗',
-        eco2_p: 'Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to GitHub Security, and supply-chain .hqsnap baseline diffing.',
-        eco2_btn: 'Use GitHub Action ↗',
+        c2_p: 'Compresses any binary payload into 56\u00A0bytes via 4\u00A0branchless hardware POPCNT instructions. Band energies (hq_d_inv) are invariant to\u00A0bitwise XOR inversion and\u00A0block shuffling; the\u00A0Hamilton quaternion (hq_delta_theta) catches even two\u00A0swapped 8-byte blocks inside 100\u00A0MiB of\u00A0noise (173.8°).',
+        c3_t: 'O(1) Entropy X-Ray &\u00A0Multi-Format LSB Stego',
+        c3_p: 'hq_scan runs 4.3× faster than Shannon entropy without false alarms on\u00A013+ UTF-8/UTF-16 scripts and\u00A0catches 256\u00A0B embedded payloads. hq_scan_media adds RS + Chi-Square LSB steganalysis and\u00A0EOF trailer checks for\u00A0PNG, lossless WebP (VP8L), BMP, WAV PCM audio, and\u00A0JPEG.',
+        c4_t: 'Unicode SimHash &\u00A0Hardware POPCNT in\u00A0SQL',
+        c4_p: 'Generate 64-bit Unicode SimHash signatures on\u00A0INSERT/UPDATE and\u00A0query near-duplicate listings, articles, phishing templates, or\u00A0log bursts directly in\u00A0SQL without maintaining an\u00A0external Elasticsearch cluster.',
+        c5_t: 'Modular 5-Crate Rust Workspace &\u00A0C ABI',
+        c5_p: 'Zero-allocation extern "C" staticlib boundary (hq-ffi\u00A0→ libhq_sphere.a) links only hq-core (1\u00A0dep: rayon) + hq-stego, keeping pg_hqsphere.so\u00A0at\u00A02.0\u00A0MB. Ready for\u00A0DuckDB, SQLite, Go, Python, or\u00A0C++ DLP gateways at\u00A07.07\u00A0GB/s on\u00A010\u00A0cores.',
+        c6_t: 'Portable .hqsnap / .hqlog Artifacts &\u00A0Zero-Daemon CLI',
+        c6_p: 'Single static binary for\u00A0directory snapshots (hqs snapshot), supply-chain audits (hqs audit --sarif --strict), algebraic XOR/reorder diffing (hqs diff), live 96\u00A0B/window stream telemetry (hqs watch\u00A0→ .hqlog), direct SQL export into pg_hqsphere, and\u00A0compact HQS3 SimHash search.',
+        arch_num: '05 / Architecture &\u00A0Use Cases',
+        arch_title: 'Why 0%\u00A0False Negatives works inside standard PostgreSQL GIN.',
+        arch_sub: 'By\u00A0the\u00A0Pigeonhole Principle, if\u00A0two\u00A064-bit hashes differ in\u00A0at\u00A0most\u00A0k bits, at\u00A0least one\u00A0of\u00A0four 16-bit sub-blocks differs in\u00A0at\u00A0most floor(k / 4) bits. PostgreSQL GIN indexes those four tagged tokens transactionally.',
+        diag_cap: 'C ABI boundary: pg_hqsphere.c (PGXS)\u00A0→ libhq_sphere.a\u00A0(Rust staticlib, zero cross-FFI heap ownership).',
+        u1_t: 'Exact pHash / dHash Image &\u00A0Video Deduplication',
+        u1_p: 'Index millions of\u00A0perceptual hashes inside PostgreSQL. Query\u00A0k\u00A0<=\u00A07\u00A0neighbors in\u00A0~1.5\u00A0ms inside normal ACID transactions alongside tenant, price, and\u00A0moderation filters.',
+        u2_t: 'Near-Duplicate Text &\u00A0Anti-Spam in\u00A0SQL',
+        u2_p: 'Compute 64-bit Unicode SimHash via hq_simhash(text) on\u00A0write and\u00A0catch duplicate listings, phishing templates, or\u00A0coordinated spam bursts with zero recall loss.',
+        u3_t: 'In-Database Steganography &\u00A0Blob Triage',
+        u3_p: 'Audit bytea uploads with hq_scan(payload) (encrypted blob X-Ray without false alarms on\u00A013+ UTF-8/UTF-16 scripts) and\u00A0hq_scan_media(payload) (LSB &\u00A0EOF trailer detection across PNG, WebP, BMP, WAV, JPEG).',
+        u4_t: '7+\u00A0GB/s Standalone Binary Core (Rust / C ABI)',
+        u4_p: 'Link libhq_sphere.a\u00A0(hq_sphere.h) or\u00A0run the\u00A0zero-daemon hqs CLI to\u00A0cluster malware/firmware via 56-byte XOR-invariant fingerprints and\u00A0detect block swaps via delta_theta.',
+        eco_k: 'v0.2 Ecosystem · Built on\u00A0HQ-Sphere Core',
+        eco_sub: 'One\u00A0shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and\u00A0browser-side binary forensics.',
+        eco1_p: 'Native PostgreSQL GIN extension (2.0\u00A0MB .so), prebuilt Linux CLI releases, portable .hqsnap / .hqlog binary formats, and\u00A0zero-alloc C ABI.',
+        eco1_btn: 'Release v0.2.0\u00A0↗',
+        eco2_p: 'Drop-in PR security gate with SHA-256 verified hqs binary, automatic SARIF upload to\u00A0GitHub Security, and\u00A0supply-chain .hqsnap baseline diffing.',
+        eco2_btn: 'Use GitHub Action\u00A0↗',
         eco3_m: 'Zero-Backend Web App · Live Demo',
-        eco3_p: 'Inspect .hqsnap audits, run algebraic v1 → v2 diffs, and explore .hqlog entropy timelines 100% locally in your browser (pure-JS DataView + IEEE CRC32, 3 live demos built in).',
-        eco3_btn: 'Open Live Demo ↗',
+        eco3_p: 'Inspect .hqsnap audits, run algebraic v1\u00A0→ v2 diffs, and\u00A0explore .hqlog entropy timelines 100% locally in\u00A0your browser (pure-JS DataView + IEEE CRC32, 3\u00A0live demos built in).',
+        eco3_btn: 'Open Live Demo\u00A0↗',
         qs_num: '06 / Installation',
-        qs_title: 'Run pg_hqsphere in 60 seconds.',
-        qs_sub: 'Start immediately via Docker (PostgreSQL 16 preinstalled), build natively via PGXS for PostgreSQL 14–18, or use the standalone HQ-Sphere Rust/C engine and CLI.',
-        tab_install: '1. Docker & PGXS',
+        qs_title: 'Run pg_hqsphere in\u00A060\u00A0seconds.',
+        qs_sub: 'Start immediately via Docker (PostgreSQL\u00A016 preinstalled), build natively via PGXS for\u00A0PostgreSQL\u00A014–18, or\u00A0use the\u00A0standalone HQ-Sphere Rust/C engine and\u00A0CLI.',
+        tab_install: '1. Docker &\u00A0PGXS',
         tab_sql: '2. PostgreSQL SQL',
         tab_cli: '3. Standalone CLI',
-        tab_rust: '4. Rust & C ABI',
+        tab_rust: '4. Rust &\u00A0C ABI',
         lic_num: '07 / Unified Dual Licensing',
-        lic_title: 'One license covers both pg_hqsphere and HQ-Sphere Core.',
-        lic_sub: 'Both the PostgreSQL extension and the underlying Rust/C engine share one AGPL-3.0 + Commercial dual license — you cannot bypass extension licensing by re-wrapping the core engine. All Rust dependencies are MIT / Apache-2.0.',
-        lic_oss_p: 'Free for open-source projects, academic research, evaluation, and AGPL-3.0 services.',
-        lic_oss_1: 'Full source for pg_hqsphere, Rust/C core & CLI',
-        lic_oss_2: 'Docker & PGXS builds with reproducible 1M-row benchmarks',
-        lic_oss_3: 'Free for research & AGPL-compatible deployments',
+        lic_title: 'One\u00A0license covers both pg_hqsphere and\u00A0HQ-Sphere Core.',
+        lic_sub: 'Both the\u00A0PostgreSQL extension and\u00A0the\u00A0underlying Rust/C engine share one\u00A0AGPL-3.0 + Commercial dual license\u00A0— you cannot bypass extension licensing by\u00A0re-wrapping the\u00A0core engine. All\u00A0Rust dependencies are MIT / Apache-2.0.',
+        lic_oss_p: 'Free for\u00A0open-source projects, academic research, evaluation, and\u00A0AGPL-3.0 services.',
+        lic_oss_1: 'Full source for\u00A0pg_hqsphere, Rust/C core &\u00A0CLI',
+        lic_oss_2: 'Docker &\u00A0PGXS builds with reproducible 1M-row benchmarks',
+        lic_oss_3: 'Free for\u00A0research &\u00A0AGPL-compatible deployments',
         lic_oss_btn: 'Read AGPL-3.0',
         lic_pg_t: 'pg_hqsphere Server',
-        lic_pg_p: 'For SaaS, marketplaces, media, and anti-fraud teams running pg_hqsphere in closed-source PostgreSQL backends.',
-        lic_pg_1: 'Closed-source & cloud DB clusters without AGPL disclosure',
-        lic_pg_2: 'Exact 0% FN GIN MIH (hq_mih_gin_ops), fingerprinting & X-Ray',
-        lic_pg_3: 'Optional enterprise SLA & PG 14–18 packaging support',
+        lic_pg_p: 'For\u00A0SaaS, marketplaces, media, and\u00A0anti-fraud teams running pg_hqsphere in\u00A0closed-source PostgreSQL backends.',
+        lic_pg_1: 'Closed-source &\u00A0cloud DB clusters without AGPL disclosure',
+        lic_pg_2: 'Exact 0%\u00A0FN GIN MIH (hq_mih_gin_ops), fingerprinting &\u00A0X-Ray',
+        lic_pg_3: 'Optional enterprise SLA &\u00A0PG\u00A014–18 packaging support',
         lic_pg_btn: 'Commercial terms',
         lic_oem_t: 'HQ-Sphere Core OEM',
-        lic_oem_p: 'For security & database vendors embedding libhq_sphere.a or the Rust crate into proprietary products.',
-        lic_oem_1: 'Embed into closed-source DLP, EDR, SIEM & backup gateways',
+        lic_oem_p: 'For\u00A0security &\u00A0database vendors embedding libhq_sphere.a\u00A0or\u00A0the\u00A0Rust crate into proprietary products.',
+        lic_oem_1: 'Embed into closed-source DLP, EDR, SIEM &\u00A0backup gateways',
         lic_oem_2: '100% permissive MIT / Apache-2.0 dependency tree',
-        lic_oem_3: 'Custom bindings (DuckDB, ClickHouse, Python, Go) & OEM bundle',
+        lic_oem_3: 'Custom bindings (DuckDB, ClickHouse, Python, Go) &\u00A0OEM bundle',
         lic_oem_btn: 'OEM / SDK terms',
-        contrib_note: 'Contributors welcome: PRs for PostgreSQL packaging, DuckDB/SQLite/Python bindings, and comparative benchmarks are open under CONTRIBUTING.md and CLA.md.',
+        contrib_note: 'Contributors welcome: PRs for\u00A0PostgreSQL packaging, DuckDB/SQLite/Python bindings, and\u00A0comparative benchmarks are open under CONTRIBUTING.md and\u00A0CLA.md.',
       },
       ru: {
         nav_pain: 'Боль',
@@ -2762,89 +2746,89 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         nav_cap: 'Возможности',
         nav_start: 'Установка',
         nav_lic: 'Лицензии',
-        theme_to_dark: 'Переключить на тёмную тему',
-        theme_to_light: 'Переключить на светлую тему',
-        hero_spec: 'pg_ (PostgreSQL 14–18) · hq (Harmonic Quaternion*) · sphere (4D-сфера бинарных данных)',
-        hero_spec_note: '* Гармонический кватернион (англ. Harmonic Quaternion) — сферические гармоники (E0, E1, E2) + 4D-кватернион порядка блоков.',
-        hero_title: 'Точный поиск по Хэммингу внутри PostgreSQL — с гарантией 0% пропусков.',
-        hero_lead: 'pg_hqsphere добавляет в PostgreSQL транзакционный GIN-индекс для pHash и SimHash (до 321× быстрее Seq Scan на 1 млн строк), 56-байтный структурный фингерпринтинг и стего-рентген O(1) прямо в SQL — на базе движка HQ-Sphere (7+ ГБ/с).',
-        cta_start: 'Запустить за 60 сек',
+        theme_to_dark: 'Переключить на\u00A0тёмную тему',
+        theme_to_light: 'Переключить на\u00A0светлую тему',
+        hero_spec: 'pg_ (PostgreSQL\u00A014–18) · hq (Harmonic Quaternion*) · sphere (4D-сфера бинарных данных)',
+        hero_spec_note: '*\u00A0Гармонический кватернион (англ. Harmonic Quaternion)\u00A0— сферические гармоники (E0, E1, E2) + 4D-кватернион порядка блоков.',
+        hero_title: 'Точный поиск по\u00A0Хэммингу внутри PostgreSQL\u00A0— с\u00A0гарантией 0%\u00A0пропусков.',
+        hero_lead: 'pg_hqsphere добавляет в\u00A0PostgreSQL транзакционный GIN-индекс для\u00A0pHash и\u00A0SimHash (до\u00A0321× быстрее Seq Scan на\u00A01\u00A0млн строк), 56-байтный структурный фингерпринтинг и\u00A0стего-рентген O(1) прямо в\u00A0SQL\u00A0— на\u00A0базе движка HQ-Sphere (7+\u00A0ГБ/с).',
+        cta_start: 'Запустить за\u00A060\u00A0сек',
         cta_bench: 'Бенчмарки',
         cta_lic: 'Коммерческая лицензия',
-        kpi_pg: 'PG 1M GIN MIH (0.12 мс)',
-        kpi_fn: 'Гарантия по Дирихле',
+        kpi_pg: 'PG\u00A01M GIN MIH (0.12\u00A0мс)',
+        kpi_fn: 'Гарантия по\u00A0Дирихле',
         kpi_speed: 'Ядро HQ-Sphere Rust/C',
         kpi_size: 'Бинарный отпечаток',
-        pain_num: '01 / Какую боль мы лечим',
-        pain_title: 'Три реальные боли продакшена, которые PostgreSQL из коробки не решает.',
-        pain_sub: 'Обычный B-tree ищет только точное совпадение (hash = X). Как только нужен поиск «похожих» хэшей, защита от дубликатов или рентген загружаемых файлов, команда попадает на полные сканы таблицы или лишние кластеры.',
-        lbl_pain: '✕ Боль без плагина',
-        lbl_cure: '✓ Лечение с pg_hqsphere',
-        p1_bad_t: 'Полный скан таблицы или второй поисковый кластер',
-        p1_bad_p: 'Запрос «найти все pHash картинок или SimHash текстов в радиусе 7 бит» превращается в Seq Scan на 39–400 мс. Поднимать ради этого Elasticsearch, Redis или Milvus — значит терять ACID-транзакции и плодить рассинхрон.',
-        p1_good_t: '0.12–1.46 мс через родной GIN прямо в PostgreSQL',
-        p1_good_p: 'Один CREATE INDEX с hq_mih_gin_ops ускоряет поиск до 321× на 1 млн строк внутри обычных транзакций ACID/MVCC/WAL — фильтруйте по тенанту, цене и Хэммингу одним SQL-запросом.',
+        pain_num: '01 / Какую боль мы\u00A0лечим',
+        pain_title: 'Три реальные боли продакшена, которые PostgreSQL из\u00A0коробки не\u00A0решает.',
+        pain_sub: 'Обычный B-tree ищет только точное совпадение (hash\u00A0=\u00A0X). Как\u00A0только нужен поиск «похожих» хэшей, защита от\u00A0дубликатов или\u00A0рентген загружаемых файлов, команда попадает на\u00A0полные сканы таблицы или\u00A0лишние кластеры.',
+        lbl_pain: '✕\u00A0Боль без\u00A0плагина',
+        lbl_cure: '✓\u00A0Лечение с\u00A0pg_hqsphere',
+        p1_bad_t: 'Полный скан таблицы или\u00A0второй поисковый кластер',
+        p1_bad_p: 'Запрос «найти все\u00A0pHash картинок или\u00A0SimHash текстов в\u00A0радиусе 7\u00A0бит» превращается в\u00A0Seq Scan на\u00A039–400\u00A0мс. Поднимать ради этого Elasticsearch, Redis или\u00A0Milvus\u00A0— значит терять ACID-транзакции и\u00A0плодить рассинхрон.',
+        p1_good_t: '0.12–1.46\u00A0мс через родной GIN прямо в\u00A0PostgreSQL',
+        p1_good_p: 'Один CREATE INDEX с\u00A0hq_mih_gin_ops ускоряет поиск до\u00A0321× на\u00A01\u00A0млн строк внутри обычных транзакций ACID/MVCC/WAL\u00A0— фильтруйте по\u00A0тенанту, цене и\u00A0Хэммингу одним SQL-запросом.',
         p2_bad_t: 'Приближённые векторные индексы (HNSW) молча теряют совпадения',
-        p2_bad_p: 'HNSW и IVFFlat жертвуют полнотой ради скорости — пропуская 3–15% реальных дубликатов, особенно после удалений и обновлений. В антифроде, модерации и SecOps пропуск совпадения — это инцидент.',
-        p2_good_t: 'Математически доказанные 0% пропусков (False Negatives)',
-        p2_good_p: 'Multi-Index Hashing (принцип Дирихле) гарантирует проверку каждой строки в радиусе k — ни одного потерянного дубликата и никакой деградации индекса после DELETE/UPDATE/VACUUM.',
-        p3_bad_t: 'Классическая энтропия тормозит на 90 МБ/с и орёт на многоязычный UTF-8',
-        p3_bad_p: '256-корзинная энтропия Шеннона принимает плотный многоязычный UTF-8 (кириллица, CJK, арабский, европейские языки), JSON и hex-логи за шифрование, сжигает CPU на загрузках и не замечает подмену порядка блоков.',
-        p3_good_t: '400 МБ/с стего-рентген с дипольным затвором и 56 Б отпечаток',
-        p3_good_p: 'hq_scan работает в 4.38× быстрее в O(1) памяти без ложных тревог на 13+ языках UTF-8/UTF-16 и находит вставки 256 Б внутри шифрованных блобов; hq_fingerprint ловит XOR и перестановку блоков в 56 байтах.',
-        bench_num: '02 / Инфографика преимуществ и замеры',
-        bench_title: '99.992% таблицы вообще не читается с диска и из кэша.',
-        bench_sub: 'Воспроизводится через pg_hqsphere/sql/bench_skewed_and_1m.sql и examples/. Железо: Apple M1 Pro (10 ядер, PostgreSQL 14.20, shared_buffers=256MB, без подсказок планировщику).',
-        inf1_k: '1 000 016 строк в PostgreSQL · Карта отсечения',
-        inf1_t: '1 квадрат = 10 000 строк, прочитанных базой',
+        p2_bad_p: 'HNSW и\u00A0IVFFlat жертвуют полнотой ради скорости\u00A0— пропуская 3–15%\u00A0реальных дубликатов, особенно после удалений и\u00A0обновлений. В\u00A0антифроде, модерации и\u00A0SecOps пропуск совпадения\u00A0— это инцидент.',
+        p2_good_t: 'Математически доказанные 0%\u00A0пропусков (False Negatives)',
+        p2_good_p: 'Multi-Index Hashing (принцип Дирихле) гарантирует проверку каждой строки в\u00A0радиусе\u00A0k\u00A0— ни\u00A0одного потерянного дубликата и\u00A0никакой деградации индекса после DELETE/UPDATE/VACUUM.',
+        p3_bad_t: 'Классическая энтропия тормозит на\u00A090\u00A0МБ/с и\u00A0орёт на\u00A0многоязычный UTF-8',
+        p3_bad_p: '256-корзинная энтропия Шеннона принимает плотный многоязычный UTF-8 (кириллица, CJK, арабский, европейские языки), JSON и\u00A0hex-логи за\u00A0шифрование, сжигает CPU на\u00A0загрузках и\u00A0не\u00A0замечает подмену порядка блоков.',
+        p3_good_t: '400\u00A0МБ/с стего-рентген с\u00A0дипольным затвором и\u00A056\u00A0Б\u00A0отпечаток',
+        p3_good_p: 'hq_scan работает в\u00A04.38× быстрее в\u00A0O(1) памяти без\u00A0ложных тревог на\u00A013+\u00A0языках UTF-8/UTF-16 и\u00A0находит вставки 256\u00A0Б\u00A0внутри шифрованных блобов; hq_fingerprint ловит XOR и\u00A0перестановку блоков в\u00A056\u00A0байтах.',
+        bench_num: '02 / Инфографика преимуществ и\u00A0замеры',
+        bench_title: '99.992% таблицы вообще не\u00A0читается с\u00A0диска и\u00A0из\u00A0кэша.',
+        bench_sub: 'Воспроизводится через pg_hqsphere/sql/bench_skewed_and_1m.sql и\u00A0examples/. Железо: Apple M1 Pro (10\u00A0ядер, PostgreSQL\u00A014.20, shared_buffers=256MB, без\u00A0подсказок планировщику).',
+        inf1_k: '1\u00A0000\u00A0016\u00A0строк в\u00A0PostgreSQL · Карта отсечения',
+        inf1_t: '1\u00A0квадрат = 10\u00A0000\u00A0строк, прочитанных базой',
         inf_seq_t: 'Обычный Seq Scan',
-        inf_seq_s: 'Проверено 1 000 016 строк · 5 406 буферов · 100% таблицы',
+        inf_seq_s: 'Проверено 1\u00A0000\u00A0016\u00A0строк · 5\u00A0406 буферов · 100% таблицы',
         inf_hq_t: 'pg_hqsphere GIN MIH (k=3)',
-        inf_hq_s: 'Всего 76 строк · 85 буферов · 99.992% отсечено · 0% FN',
-        inf2_k: 'Сравнение лоб в лоб',
+        inf_hq_s: 'Всего 76\u00A0строк · 85 буферов · 99.992% отсечено · 0%\u00A0FN',
+        inf2_k: 'Сравнение лоб в\u00A0лоб',
         inf2_t: 'pg_hqsphere против привычных решений',
         cm_h1: 'Критерий',
         cm_h3: 'Альтернативы',
         cm_1: 'Пропуски (False Neg.)',
-        cm_1w: '✓ 0% точно',
-        cm_1a: '✕ 3–15% (HNSW)',
-        cm_2: 'Поиск по 1 млн хэшей',
-        cm_3: 'Транзакции и WAL',
-        cm_3w: '✓ Нативный ACID',
-        cm_3a: '✕ Лаг синка (Sidecar)',
-        cm_4: 'Шум на UTF-8 / hex',
-        cm_4a: '✕ Ложные тревоги',
+        cm_1w: '✓\u00A00% точно',
+        cm_1a: '✕\u00A03–15% (HNSW)',
+        cm_2: 'Поиск по\u00A01\u00A0млн хэшей',
+        cm_3: 'Транзакции и\u00A0WAL',
+        cm_3w: '✓\u00A0Нативный ACID',
+        cm_3a: '✕\u00A0Лаг синка (Sidecar)',
+        cm_4: 'Шум на\u00A0UTF-8 / hex',
+        cm_4a: '✕\u00A0Ложные тревоги',
         cm_5: 'Стего-рентген (скорость)',
         cm_6: 'Бинарный отпечаток',
-        cm_6a: '✕ 1 поток / без swap',
-        b1_t: 'Время точного Hamming-запроса на 1 млн строк в PostgreSQL (меньше — лучше)',
-        b2_t: 'Пропускная способность ядра HQ-Sphere (больше — лучше)',
-        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) на 1M равномерных и кластеризованных 64-битных хэшах + замеры ядра (авто-план)',
+        cm_6a: '✕\u00A01\u00A0поток / без\u00A0swap',
+        b1_t: 'Время точного Hamming-запроса на\u00A01\u00A0млн строк в\u00A0PostgreSQL (меньше\u00A0— лучше)',
+        b2_t: 'Пропускная способность ядра HQ-Sphere (больше\u00A0— лучше)',
+        tbl_cap: 'EXPLAIN (ANALYZE, BUFFERS) на\u00A01M равномерных и\u00A0кластеризованных 64-битных хэшах + замеры ядра (авто-план)',
         th_query: 'Нагрузка / Запрос',
         th_plan: 'Авто-план (Оценка / Факт)',
         th_pruned: 'Отсечено / Буферы',
         th_time: 'Время',
         th_speed: 'Ускорение',
-        bench_bound: 'Честная граница: используйте &? GIN MIH строго для k = 0..11 (при k >= 12 фильтруйте напрямую через hq_hamming(hash, q) <= k). Кластеризованный GIN сжимается до 36 МБ (сборка 3.32 с), 0 пропусков / 0 лишних строк проверено двусторонним EXCEPT.',
-        bench_raw_link: 'Сырые логи EXPLAIN (ANALYZE, BUFFERS) ↗',
-        stego_num: '03 / Автодетектор стеганографии в медиа',
-        stego_title: 'Одна функция ловит скрытые LSB-вставки и хвосты EOF в 6 форматах.',
-        stego_sub: 'Передайте сырой bytea в hq_scan_media(payload) в PostgreSQL или запустите hqs scan --media в CLI. Автоопределение по magic-байтам само распакует PNG, lossless WebP (VP8L), BMP, WAV PCM-аудио и JPEG — с лимитом 16 МП от OOM и 0 ложных тревог на плоских UI-скриншотах.',
-        st_m_k: 'Матрица форматов · Автоопределение по сигнатуре',
-        st_m_t: 'Что hq_scan_media ловит из коробки',
+        bench_bound: 'Честная граница: используйте &? GIN MIH строго для\u00A0k\u00A0=\u00A00..11 (при\u00A0k\u00A0>=\u00A012 фильтруйте напрямую через hq_hamming(hash, q) <= k). Кластеризованный GIN сжимается до\u00A036\u00A0МБ (сборка 3.32\u00A0с), 0\u00A0пропусков / 0\u00A0лишних строк проверено двусторонним EXCEPT.',
+        bench_raw_link: 'Сырые логи EXPLAIN (ANALYZE, BUFFERS)\u00A0↗',
+        stego_num: '03 / Автодетектор стеганографии в\u00A0медиа',
+        stego_title: 'Одна функция ловит скрытые LSB-вставки и\u00A0хвосты EOF в\u00A06\u00A0форматах.',
+        stego_sub: 'Передайте сырой bytea в\u00A0hq_scan_media(payload) в\u00A0PostgreSQL или\u00A0запустите hqs scan --media в\u00A0CLI. Автоопределение по\u00A0magic-байтам само распакует PNG, lossless WebP (VP8L), BMP, WAV PCM-аудио и\u00A0JPEG\u00A0— с\u00A0лимитом 16\u00A0МП от\u00A0OOM и\u00A00\u00A0ложных тревог на\u00A0плоских UI-скриншотах.',
+        st_m_k: 'Матрица форматов · Автоопределение по\u00A0сигнатуре',
+        st_m_t: 'Что\u00A0hq_scan_media ловит из\u00A0коробки',
         st_h1: 'Формат',
-        st_h2: 'Хвост за EOF',
+        st_h2: 'Хвост за\u00A0EOF',
         st_h3: 'LSB (пиксели / PCM)',
-        st_png_eof: '✓ После IEND',
-        st_riff_eof: '✓ За RIFF',
-        st_bmp_eof: '✓ За пикселями',
-        st_jpg_eof: '✓ После FF D9',
-        st_wav_lsb: '✓ RS 2-го порядка',
-        st_lossy_na: '— Lossy DCT',
-        st_m_note: '100% pure-Rust декодеры под MIT/Apache-2.0 (png, image-webp). Защита от плоских картинок (is_flat_synthetic) убирает ложные тревоги на UI-скриншотах — но мгновенно ловит LSB, как только скрытые биты нарушают однородность фона.',
-        st_r_k: 'Живой замер · Реальные фото, аудио и UI-скриншот macOS',
+        st_png_eof: '✓\u00A0После IEND',
+        st_riff_eof: '✓\u00A0За\u00A0RIFF',
+        st_bmp_eof: '✓\u00A0За\u00A0пикселями',
+        st_jpg_eof: '✓\u00A0После FF D9',
+        st_wav_lsb: '✓\u00A0RS 2-го порядка',
+        st_lossy_na: '—\u00A0Lossy DCT',
+        st_m_note: '100% pure-Rust декодеры под\u00A0MIT/Apache-2.0 (png, image-webp). Защита от\u00A0плоских картинок (is_flat_synthetic) убирает ложные тревоги на\u00A0UI-скриншотах\u00A0— но\u00A0мгновенно ловит LSB, как\u00A0только скрытые биты нарушают однородность фона.',
+        st_r_k: 'Живой замер · Реальные фото, аудио и\u00A0UI-скриншот macOS',
         st_r_t: 'Внедрённый % LSB против замера RS (шкала 0–55%)',
-        st_leg_clean: 'Чисто (0 FP)',
+        st_leg_clean: 'Чисто (0\u00A0FP)',
         st_leg_alert: 'Красная черта = порог тревоги 12%',
         st_leg_edge: 'Видно ниже порога',
         st_row1: 'Чистое фото (PNG / WebP VP8L / BMP)',
@@ -2858,72 +2842,72 @@ let hits = mih.query_hamming(0xdead_beef_cafe_0003u64, 8);
         st_row9: 'Плоский UI-скриншот · 30% случайный LSB',
         st_row10: 'WebP Lossless (VP8L) · 30% случайный LSB',
         st_row11: 'Фото PNG · 40% случайный LSB',
-        st_eof_lbl: 'Хвост за EOF (+537 Б ZIP в PNG, WebP, JPEG, WAV):',
-        st_r_note: 'Алгоритм RS оценивает плотность вставки с точностью ~±1% на реальных фото, WebP VP8L, BMP и UI-скриншотах. Нужен более жёсткий порог ниже 12%? Фильтруйте прямо в SQL: WHERE (hq_scan_media(payload)).rs_payload_est > 0.08.',
+        st_eof_lbl: 'Хвост за\u00A0EOF (+537\u00A0Б\u00A0ZIP в\u00A0PNG, WebP, JPEG, WAV):',
+        st_r_note: 'Алгоритм RS оценивает плотность вставки с\u00A0точностью ~±1% на\u00A0реальных фото, WebP VP8L, BMP и\u00A0UI-скриншотах. Нужен более жёсткий порог ниже 12%? Фильтруйте прямо в\u00A0SQL: WHERE (hq_scan_media(payload)).rs_payload_est > 0.08.',
         cap_num: '04 / Возможности',
-        cap_title: 'Нативные примитивы SQL поверх системного ядра 7+ ГБ/с.',
-        cap_sub: 'Ставьте pg_hqsphere прямо в PostgreSQL 14–18 без отдельных поисковых кластеров или встраивайте автономное Rust/C-ядро (libhq_sphere.a + CLI hqs) в свои сервисы.',
-        c1_t: 'Точный Hamming и pHash GIN-индекс',
-        c1_p: 'Разбивает 64-битные хэши на 4 тегированных 16-битных подблока внутри родного транзакционного GIN-индекса (полный ACID, MVCC, WAL, VACUUM). Наш C-оценщик селективности (1 - (1 - 1/65536)^M) даёт автоматический Bitmap Index Scan на k = 0..11 включая prepared-запросы.',
+        cap_title: 'Нативные примитивы SQL поверх системного ядра 7+\u00A0ГБ/с.',
+        cap_sub: 'Ставьте pg_hqsphere прямо в\u00A0PostgreSQL\u00A014–18 без\u00A0отдельных поисковых кластеров или\u00A0встраивайте автономное Rust/C-ядро (libhq_sphere.a + CLI hqs) в\u00A0свои сервисы.',
+        c1_t: 'Точный Hamming и\u00A0pHash GIN-индекс',
+        c1_p: 'Разбивает 64-битные хэши на\u00A04\u00A0тегированных 16-битных подблока внутри родного транзакционного GIN-индекса (полный ACID, MVCC, WAL, VACUUM). Наш C-оценщик селективности (1 - (1 - 1/65536)^M) даёт автоматический Bitmap Index Scan на\u00A0k\u00A0=\u00A00..11 включая prepared-запросы.',
         c2_t: '56-байтный фингерпринтинг (гармоники + кватернион)',
-        c2_p: 'Сжимает любой бинарник в 56 байт за 4 аппаратных POPCNT без ветвлений. Энергии гармоник (hq_d_inv) инвариантны к побитовой XOR-инверсии и перестановке блоков; кватернион Гамильтона (hq_delta_theta) ловит перестановку 2 соседних 8-байтных слов в 100 МиБ шума (173.8°).',
-        c3_t: 'Рентген энтропии O(1) и LSB-стегоанализ медиа',
-        c3_p: 'hq_scan работает в 4.3× быстрее Шеннона без ложных тревог на 13+ языках UTF-8/UTF-16 и ловит скрытые вставки от 256 Б. hq_scan_media добавляет RS + Chi-Square LSB-стегоанализ и проверку хвостов EOF для PNG, lossless WebP (VP8L), BMP, WAV-аудио и JPEG.',
-        c4_t: 'Unicode SimHash и аппаратный POPCNT в SQL',
-        c4_p: 'Вычисляйте 64-битный Unicode SimHash при INSERT/UPDATE и находите дубликаты объявлений, статей, фишинговых шаблонов и логов прямо в SQL без отдельного кластера Elasticsearch.',
-        c5_t: 'Модульный 5-крейтовый Rust Workspace и C ABI',
-        c5_p: 'Граница extern "C" (hq-ffi → libhq_sphere.a) без аллокаций линкует только hq-core (1 зависимость: rayon) + hq-stego, поэтому pg_hqsphere.so весит 2.0 МБ. Готово для DuckDB, SQLite, Go, Python и C++ DLP-шлюзов на 7.07 ГБ/с.',
-        c6_t: 'Портативные артефакты .hqsnap / .hqlog и CLI без демонов',
-        c6_p: 'Единый бинарник hqs: снимки папок (hqs snapshot), аудит supply-chain (hqs audit --sarif --strict), алгебраический XOR/reorder diff (hqs diff), потоковая телеметрия 96 Б/окно (hqs watch → .hqlog), экспорт SQL в pg_hqsphere и компактный HQS3.',
-        arch_num: '05 / Архитектура и применение',
-        arch_title: 'Почему 0% пропусков работает внутри стандартного PostgreSQL GIN.',
-        arch_sub: 'По принципу Дирихле: если два 64-битных хэша отличаются не более чем в k битах, хотя бы один из четырёх 16-битных подблоков отличается не более чем в floor(k / 4) битах. GIN индексирует эти 4 тегированных токена транзакционно.',
-        diag_cap: 'Граница C ABI: pg_hqsphere.c (PGXS) → libhq_sphere.a (Rust staticlib, без передачи владения памятью).',
-        u1_t: 'Точная дедупликация фото и видео (pHash / dHash)',
-        u1_p: 'Индексируйте миллионы перцептивных хэшей в PostgreSQL. Поиск соседей k <= 7 занимает ~1.5 мс внутри обычных ACID-транзакций вместе с фильтрами по тенанту, цене и модерации.',
-        u2_t: 'Антиспам и поиск почти-дубликатов текстов в SQL',
-        u2_p: 'Считайте 64-битный Unicode SimHash функцией hq_simhash(text) при записи и ловите копии объявлений, фишинга и спам-кампаний без потерь полноты.',
-        u3_t: 'DLP и проверка загрузок на стеганографию в БД',
-        u3_p: 'Проверяйте bytea через hq_scan(payload) (рентген шифрованных блобов без ложных тревог на 13+ языках UTF-8/UTF-16) и hq_scan_media(payload) (LSB и хвосты EOF в PNG, WebP, BMP, WAV, JPEG).',
-        u4_t: 'Автономное ядро 7+ ГБ/с (Rust / C ABI)',
-        u4_p: 'Подключайте libhq_sphere.a (hq_sphere.h) или запускайте CLI hqs для кластеризации малвари и прошивок по 56-байтным XOR-инвариантным отпечаткам и детекции перестановки блоков.',
-        eco_k: 'Экосистема v0.2 · На базе ядра HQ-Sphere Core',
-        eco_sub: 'Один общий Rust/C-движок питает расширение PostgreSQL, проверки безопасности PR в GitHub Actions и браузерную форензику артефактов.',
-        eco1_p: 'Нативное расширение PostgreSQL GIN (2.0 МБ .so), готовые релизы CLI под Linux, бинарные форматы .hqsnap / .hqlog и zero-alloc C ABI.',
-        eco1_btn: 'Релиз v0.2.0 ↗',
-        eco2_p: 'Готовый PR-затвор с SHA-256 верификацией бинарника hqs, выгрузкой SARIF во вкладку GitHub Security и supply-chain diff по эталону .hqsnap.',
-        eco2_btn: 'Подключить Action ↗',
-        eco3_m: 'Веб-инспектор без бэкенда · Живое демо',
-        eco3_p: 'Открывайте .hqsnap-аудиты, сравнивайте v1 → v2 и исследуйте таймлайны энтропии .hqlog прямо в браузере (чистый JS DataView + IEEE CRC32, 3 реальных демо внутри).',
-        eco3_btn: 'Открыть живое демо ↗',
+        c2_p: 'Сжимает любой бинарник в\u00A056\u00A0байт за\u00A04\u00A0аппаратных POPCNT без\u00A0ветвлений. Энергии гармоник (hq_d_inv) инвариантны к\u00A0побитовой XOR-инверсии и\u00A0перестановке блоков; кватернион Гамильтона (hq_delta_theta) ловит перестановку 2\u00A0соседних 8-байтных слов в\u00A0100\u00A0МиБ шума (173.8°).',
+        c3_t: 'Рентген энтропии O(1) и\u00A0LSB-стегоанализ медиа',
+        c3_p: 'hq_scan работает в\u00A04.3× быстрее Шеннона без\u00A0ложных тревог на\u00A013+\u00A0языках UTF-8/UTF-16 и\u00A0ловит скрытые вставки от\u00A0256\u00A0Б. hq_scan_media добавляет RS + Chi-Square LSB-стегоанализ и\u00A0проверку хвостов EOF для\u00A0PNG, lossless WebP (VP8L), BMP, WAV-аудио и\u00A0JPEG.',
+        c4_t: 'Unicode SimHash и\u00A0аппаратный POPCNT в\u00A0SQL',
+        c4_p: 'Вычисляйте 64-битный Unicode SimHash при\u00A0INSERT/UPDATE и\u00A0находите дубликаты объявлений, статей, фишинговых шаблонов и\u00A0логов прямо в\u00A0SQL без\u00A0отдельного кластера Elasticsearch.',
+        c5_t: 'Модульный 5-крейтовый Rust Workspace и\u00A0C ABI',
+        c5_p: 'Граница extern "C" (hq-ffi\u00A0→ libhq_sphere.a) без\u00A0аллокаций линкует только hq-core (1\u00A0зависимость: rayon) + hq-stego, поэтому pg_hqsphere.so весит 2.0\u00A0МБ. Готово для\u00A0DuckDB, SQLite, Go, Python и\u00A0C++ DLP-шлюзов на\u00A07.07\u00A0ГБ/с.',
+        c6_t: 'Портативные артефакты .hqsnap / .hqlog и\u00A0CLI без\u00A0демонов',
+        c6_p: 'Единый бинарник hqs: снимки папок (hqs snapshot), аудит supply-chain (hqs audit --sarif --strict), алгебраический XOR/reorder diff (hqs diff), потоковая телеметрия 96\u00A0Б/окно (hqs watch\u00A0→ .hqlog), экспорт SQL в\u00A0pg_hqsphere и\u00A0компактный HQS3.',
+        arch_num: '05 / Архитектура и\u00A0применение',
+        arch_title: 'Почему 0%\u00A0пропусков работает внутри стандартного PostgreSQL GIN.',
+        arch_sub: 'По\u00A0принципу Дирихле: если два 64-битных хэша отличаются не\u00A0более чем\u00A0в\u00A0k\u00A0битах, хотя\u00A0бы один из\u00A0четырёх 16-битных подблоков отличается не\u00A0более чем\u00A0в\u00A0floor(k / 4) битах. GIN индексирует эти 4\u00A0тегированных токена транзакционно.',
+        diag_cap: 'Граница C ABI: pg_hqsphere.c (PGXS)\u00A0→ libhq_sphere.a (Rust staticlib, без\u00A0передачи владения памятью).',
+        u1_t: 'Точная дедупликация фото и\u00A0видео (pHash / dHash)',
+        u1_p: 'Индексируйте миллионы перцептивных хэшей в\u00A0PostgreSQL. Поиск соседей\u00A0k\u00A0<=\u00A07\u00A0занимает ~1.5\u00A0мс внутри обычных ACID-транзакций вместе с\u00A0фильтрами по\u00A0тенанту, цене и\u00A0модерации.',
+        u2_t: 'Антиспам и\u00A0поиск почти-дубликатов текстов в\u00A0SQL',
+        u2_p: 'Считайте 64-битный Unicode SimHash функцией hq_simhash(text) при\u00A0записи и\u00A0ловите копии объявлений, фишинга и\u00A0спам-кампаний без\u00A0потерь полноты.',
+        u3_t: 'DLP и\u00A0проверка загрузок на\u00A0стеганографию в\u00A0БД',
+        u3_p: 'Проверяйте bytea через hq_scan(payload) (рентген шифрованных блобов без\u00A0ложных тревог на\u00A013+\u00A0языках UTF-8/UTF-16) и\u00A0hq_scan_media(payload) (LSB и\u00A0хвосты EOF в\u00A0PNG, WebP, BMP, WAV, JPEG).',
+        u4_t: 'Автономное ядро 7+\u00A0ГБ/с (Rust / C ABI)',
+        u4_p: 'Подключайте libhq_sphere.a (hq_sphere.h) или\u00A0запускайте CLI hqs для\u00A0кластеризации малвари и\u00A0прошивок по\u00A056-байтным XOR-инвариантным отпечаткам и\u00A0детекции перестановки блоков.',
+        eco_k: 'Экосистема v0.2 · На\u00A0базе ядра HQ-Sphere Core',
+        eco_sub: 'Один общий Rust/C-движок питает расширение PostgreSQL, проверки безопасности PR в\u00A0GitHub Actions и\u00A0браузерную форензику артефактов.',
+        eco1_p: 'Нативное расширение PostgreSQL GIN (2.0\u00A0МБ .so), готовые релизы CLI под\u00A0Linux, бинарные форматы .hqsnap / .hqlog и\u00A0zero-alloc C ABI.',
+        eco1_btn: 'Релиз v0.2.0\u00A0↗',
+        eco2_p: 'Готовый PR-затвор с\u00A0SHA-256 верификацией бинарника hqs, выгрузкой SARIF во\u00A0вкладку GitHub Security и\u00A0supply-chain diff по\u00A0эталону .hqsnap.',
+        eco2_btn: 'Подключить Action\u00A0↗',
+        eco3_m: 'Веб-инспектор без\u00A0бэкенда · Живое демо',
+        eco3_p: 'Открывайте .hqsnap-аудиты, сравнивайте v1\u00A0→ v2 и\u00A0исследуйте таймлайны энтропии .hqlog прямо в\u00A0браузере (чистый JS DataView + IEEE CRC32, 3\u00A0реальных демо внутри).',
+        eco3_btn: 'Открыть живое демо\u00A0↗',
         qs_num: '06 / Установка',
-        qs_title: 'Запуск pg_hqsphere за 60 секунд.',
-        qs_sub: 'Мгновенный старт через Docker (PostgreSQL 16 с расширением), нативная сборка PGXS под PostgreSQL 14–18 или автономный Rust/C движок и CLI.',
-        tab_install: '1. Docker и PGXS',
+        qs_title: 'Запуск pg_hqsphere за\u00A060\u00A0секунд.',
+        qs_sub: 'Мгновенный старт через Docker (PostgreSQL\u00A016\u00A0с\u00A0расширением), нативная сборка PGXS под\u00A0PostgreSQL\u00A014–18 или\u00A0автономный Rust/C движок и\u00A0CLI.',
+        tab_install: '1. Docker и\u00A0PGXS',
         tab_sql: '2. Запросы SQL',
         tab_cli: '3. Автономный CLI',
-        tab_rust: '4. Rust и C ABI',
+        tab_rust: '4. Rust и\u00A0C ABI',
         lic_num: '07 / Единое двойное лицензирование',
-        lic_title: 'Одна лицензия защищает и pg_hqsphere, и ядро HQ-Sphere Core.',
-        lic_sub: 'И расширение для PostgreSQL, и базовый Rust/C движок выходят под единой лицензией AGPL-3.0 + Commercial — обойти лицензию расширения, обернув ядро, нельзя. Все Rust-зависимости — MIT / Apache-2.0.',
-        lic_oss_p: 'Бесплатно для open-source проектов, науки, оценки и сервисов под AGPL-3.0.',
-        lic_oss_1: 'Полный код pg_hqsphere, Rust/C-ядра и CLI',
-        lic_oss_2: 'Docker, PGXS и воспроизводимые бенчмарки на 1 млн строк',
-        lic_oss_3: 'Бесплатно для исследований и AGPL-совместимых систем',
+        lic_title: 'Одна лицензия защищает и\u00A0pg_hqsphere, и\u00A0ядро HQ-Sphere Core.',
+        lic_sub: 'И\u00A0расширение для\u00A0PostgreSQL, и\u00A0базовый Rust/C движок выходят под\u00A0единой лицензией AGPL-3.0 + Commercial\u00A0— обойти лицензию расширения, обернув ядро, нельзя. Все\u00A0Rust-зависимости\u00A0— MIT / Apache-2.0.',
+        lic_oss_p: 'Бесплатно для\u00A0open-source проектов, науки, оценки и\u00A0сервисов под\u00A0AGPL-3.0.',
+        lic_oss_1: 'Полный код pg_hqsphere, Rust/C-ядра и\u00A0CLI',
+        lic_oss_2: 'Docker, PGXS и\u00A0воспроизводимые бенчмарки на\u00A01\u00A0млн строк',
+        lic_oss_3: 'Бесплатно для\u00A0исследований и\u00A0AGPL-совместимых систем',
         lic_oss_btn: 'Открыть AGPL-3.0',
         lic_pg_t: 'pg_hqsphere Server',
-        lic_pg_p: 'Для SaaS, маркетплейсов, медиа и антифрода с закрытым продакшеном на PostgreSQL.',
-        lic_pg_1: 'Закрытый продакшен и облачные БД без раскрытия кода',
-        lic_pg_2: 'Точный 0% FN GIN MIH (hq_mih_gin_ops), фингерпринтинг и рентген',
-        lic_pg_3: 'Опционально: enterprise SLA и пакеты под PG 14–18',
+        lic_pg_p: 'Для\u00A0SaaS, маркетплейсов, медиа и\u00A0антифрода с\u00A0закрытым продакшеном на\u00A0PostgreSQL.',
+        lic_pg_1: 'Закрытый продакшен и\u00A0облачные БД без\u00A0раскрытия кода',
+        lic_pg_2: 'Точный 0%\u00A0FN GIN MIH (hq_mih_gin_ops), фингерпринтинг и\u00A0рентген',
+        lic_pg_3: 'Опционально: enterprise SLA и\u00A0пакеты под\u00A0PG\u00A014–18',
         lic_pg_btn: 'Коммерческие условия',
         lic_oem_t: 'HQ-Sphere Core OEM',
-        lic_oem_p: 'Для вендоров безопасности и БД, встраивающих libhq_sphere.a или Rust-крейт в свои продукты.',
-        lic_oem_1: 'Встраивание в закрытые DLP, EDR, SIEM и системы бэкапа',
+        lic_oem_p: 'Для\u00A0вендоров безопасности и\u00A0БД, встраивающих libhq_sphere.a или\u00A0Rust-крейт в\u00A0свои продукты.',
+        lic_oem_1: 'Встраивание в\u00A0закрытые DLP, EDR, SIEM и\u00A0системы бэкапа',
         lic_oem_2: '100% пермиссивные зависимости (MIT / Apache-2.0)',
-        lic_oem_3: 'Биндинги (DuckDB, ClickHouse, Python, Go) и OEM-пакет',
+        lic_oem_3: 'Биндинги (DuckDB, ClickHouse, Python, Go) и\u00A0OEM-пакет',
         lic_oem_btn: 'Условия OEM / SDK',
-        contrib_note: 'Приглашаем контрибьюторов: открыты к PR по упаковке PostgreSQL, биндингам DuckDB/SQLite/Python и сравнительным бенчмаркам (см. CONTRIBUTING.md и CLA.md).',
+        contrib_note: 'Приглашаем контрибьюторов: открыты к\u00A0PR по\u00A0упаковке PostgreSQL, биндингам DuckDB/SQLite/Python и\u00A0сравнительным бенчмаркам (см. CONTRIBUTING.md и\u00A0CLA.md).',
       }
     };
 
