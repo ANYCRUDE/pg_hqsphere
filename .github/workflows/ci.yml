@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Build, Test, Clippy & Docs (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry & build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy (all targets, deny warnings)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run full test suite (deny warnings)
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test --all-targets
+
+      - name: Build rustdoc (deny warnings)
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --no-deps
+
+  pg_hqsphere:
+    name: PostgreSQL 16 Extension (Docker & live PGXS tests)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build pg_hqsphere Docker image (PostgreSQL 16 + Rust staticlib + PGXS)
+        run: docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:ci .
+
+      - name: Run live PostgreSQL 16 end-to-end & 0% FN regression tests
+        run: |
+          docker run -d --name pg_hqs_ci -e POSTGRES_PASSWORD=postgres pg_hqsphere:ci
+          trap 'docker rm -f pg_hqs_ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 45); do
+            if docker exec pg_hqs_ci pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec -i -e PGPASSWORD=postgres pg_hqs_ci \
+            psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < pg_hqsphere/sql/test_pg_hqsphere.sql

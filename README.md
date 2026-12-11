@@ -1,0 +1,192 @@
+# `pg_hqsphere` & HQ-Sphere
+
+**English** | **[Русский](README.ru.md)**
+
+[![License: AGPL v3 / Commercial](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue.svg)](COMMERCIAL_LICENSE.md)
+[![PostgreSQL 14-18](https://img.shields.io/badge/PostgreSQL-14%E2%80%9318-336791.svg)](pg_hqsphere/README.md)
+[![Rust 2021](https://img.shields.io/badge/rust-2021%2B-orange.svg)](Cargo.toml)
+
+> **Why `pg_hqsphere`?** **`pg_`** (PostgreSQL 14–18) + **`hq`** (Harmonic Quaternion) + **`sphere`** (4D binary unit sphere).
+
+**`pg_hqsphere`** is a native **PostgreSQL extension** powered by the **HQ-Sphere Rust/C engine**, bringing three production capabilities directly into SQL — with **zero external search clusters**, **full PostgreSQL ACID/MVCC/WAL**, and a **mathematical 0% False Negatives guarantee**:
+
+1. **Exact 0% FN Hamming / Perceptual-Hash (`pHash`/`dHash`) / SimHash Index** — native transactional PostgreSQL **GIN** expression index with custom operator class **`hq_mih_gin_ops`** (`&?`) and exact `RESTRICT` selectivity estimation. **Up to 321× faster** than `Seq Scan` on 1,000,000 rows (`0.12–0.17 ms` at `k = 3`, `1.46 ms` at `k = 7`, automatic `Bitmap Index Scan` across `k = 0..11`).
+2. **56-Byte Binary Structural & Quaternion Fingerprinting (`7.07 GB/s` core)** — `hq_fingerprint(bytea)`, XOR-invariant `hq_d_inv`, and block-swap-sensitive `hq_delta_theta` right in SQL.
+3. **`O(1)`-RAM Entropy X-Ray & Multi-Format LSB Steganalysis** — `hq_scan(bytea)` catches hidden embedded payloads inside encrypted/compressed blobs without false alarms on multilingual UTF-8/UTF-16, JSON, and hex (**4.3× faster** than Shannon entropy), while `hq_scan_media(bytea)` runs **RS Steganalysis + Chi-Square PoV + EOF trailer checks** across **PNG, lossless WebP (`VP8L`), BMP, WAV (PCM audio), and JPEG**.
+
+> **Standalone Core Included:** The same repository ships the underlying **HQ-Sphere Core** (`libhq_sphere.a` + [`include/hq_sphere.h`](include/hq_sphere.h) C ABI, Rust crate, and zero-daemon CLI `hqs`) for direct use in Rust, C/C++, Go, Python, DuckDB, or local forensic triage.
+
+---
+
+## 60-Second Quick Start (`pg_hqsphere` for PostgreSQL)
+
+### Option A: Docker (PostgreSQL 16 + `pg_hqsphere` preinstalled)
+```bash
+docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:pg16 .
+docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16
+```
+
+### Option B: Build from Source (PGXS, PostgreSQL 14–18 on macOS / Linux)
+```bash
+cargo build --release --lib
+make -C pg_hqsphere
+make -C pg_hqsphere install
+```
+
+### SQL Usage
+```sql
+CREATE EXTENSION pg_hqsphere;
+
+-- 1. Exact 0% False-Negative pHash / SimHash / Hamming index (transactional GIN)
+CREATE TABLE media_hashes (id bigserial PRIMARY KEY, hash bigint NOT NULL);
+CREATE INDEX idx_media_mih
+    ON media_hashes USING gin (hq_mih_tokens(hash) hq_mih_gin_ops);
+
+SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
+FROM media_hashes
+WHERE hq_mih_tokens(hash) &? hq_mih_probes(1234567890123456789, 7)
+  AND hq_hamming(hash, 1234567890123456789) <= 7
+ORDER BY dist;
+
+-- 2. Detect hidden plaintext/steganography inside uploaded blobs & media files
+SELECT id, (s).*
+FROM uploads, LATERAL hq_scan(payload) AS s
+WHERE s.anomaly_count > 0;
+
+SELECT id, (m).*
+FROM media_uploads, LATERAL hq_scan_media(payload) AS m
+WHERE m.lsb_suspicious OR m.trailing_bytes >= 16;
+
+-- 3. Compare two binaries in SQL (XOR-invariant structure + block-order angle)
+SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
+       hq_delta_theta(hq_fingerprint(blob_a), hq_fingerprint(blob_b)) AS deg;
+```
+
+Full SQL reference & verification suite: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
+
+---
+
+## Measured Benchmarks (Apple M1 Pro, 10-core)
+
+All benchmarks are reproducible directly from this repository (`pg_hqsphere/sql/` and `examples/`).
+
+### 1. Live PostgreSQL 14.20 — `pg_hqsphere` on `1,000,016` Uniform 64-Bit Hashes
+Table: `42 MB` · GIN MIH Index (`hq_mih_gin_ops`): **`37 MB`** (smaller than the table, built in `3.11 s`) · **Zero planner hints** (`enable_seqscan = on`):
+
+| Query | Auto-Selected Plan | Est. / Actual Candidates | Pruned | Buffers | Execution Time | Speedup | False Negatives |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| Baseline (`hq_hamming <= 7`) | `Seq Scan` | `— / 1,000,016` | `0.00%` | `5,406` | `38.855 ms` | `1.0×` | `0%` |
+| **`&?` GIN MIH (`k = 3`, 4 probes)** | `Bitmap Index Scan` | `61` / **`76`** | **`99.992%`** | **`85`** | **`0.12–0.17 ms`** | **`230–321×`** | **`0%`** |
+| **`&?` GIN MIH (`k = 7`, 68 probes)** | `Bitmap Index Scan` | `1,037` / **`1,009`** | **`99.90%`** | **`1,119`** | **`1.461 ms`** | **`26.6×`** | **`0%`** |
+| **`&?` GIN MIH (`k = 11`, 548 probes)** | `Bitmap Index Scan` | `8,327` / **`8,103`** | **`99.19%`** | `5,822` | **`24.277 ms`** | **`1.6×`** | **`0%`** |
+| **`&?` Prepared Generic Plan (`$1, 11`)** | `Bitmap Index Scan` | `8,327` / **`8,103`** | **`99.19%`** | `5,822` | **`24.724 ms`** | **`1.6×`** | **`0%`** |
+
+### 2. Core Engine — Parallel 56-Byte Fingerprinting (`bench_throughput`, 256 MiB RAM)
+```bash
+RUSTFLAGS="-C target-cpu=native" cargo run --release --example bench_throughput
+```
+- Sequential `HQEngine`: `0.39 GB/s` · Parallel `rayon` (512 KB chunks): **`7.07 GB/s`** (**18.3× speedup**, bit-identical harmonics & quaternion).
+
+### 3. Core Engine — Streaming X-Ray vs. 256-Bin Shannon Entropy (`bench_vs_shannon`)
+```bash
+RUSTFLAGS="-C target-cpu=native" cargo run --release --example bench_vs_shannon
+```
+
+| Workload | HQ-Sphere Stream (`O(1)` RAM) | Shannon Entropy (`H >= 6.8`, 256-bin) | Speedup |
+| :--- | :--- | :--- | ---: |
+| Pure Noise (8 MiB) | **390.1 MB/s** (`100.0%` noise, **`anom = 0`**) | 90.5 MB/s (`100.0%` noise) | **4.31×** |
+| Stego 256 B ASCII in 8 MiB Noise | **402.6 MB/s** (`100.0%` noise, **`anom = 1`**, exact bytes) | 91.9 MB/s (`100.0%` noise, `non = 3`) | **4.38×** |
+| UTF-8 Cyrillic (2 MiB) | **353.6 MB/s** (`0.0%` noise, `anom = 0`) | 257.3 MB/s (`0.0%` noise) | **1.37×** |
+| `Cargo.lock` + SHA-256 Hex (2 MiB) | **367.7 MB/s** (`0.0%` noise, `anom = 0`) | 357.5 MB/s (`0.0%` noise) | **1.03×** |
+
+### 4. Core Engine — Standalone In-Memory Exact Hamming Search (`bench_lsh` & `bench_mih`, 1M `u64` keys)
+- `SphericalLSHIndex` (`k = 1`): **18.8×** speedup (**0% FN**)
+- Flat CSR `MultiIndexHamming` (1M keys): **20.09×** at `k = 8`, **6.45×** at `k = 12`, **2.33×** at `k = 15` (**0% FN**)
+- Compact `HQS3` disk format on `~/Code` (45,597 docs / 1.93M chunks): **`35 MB`** on disk, **58.7 ms** load, **2.20 ms** search.
+
+### 5. Real-World Multi-Format Media Stego Auto-Detector (`hq_scan_media` / `hqs scan --media`)
+Auto-detects **PNG**, **WebP** (lossless `VP8L` & lossy `VP8`), **BMP**, **WAV (8/16-bit PCM)**, and **JPEG** via magic bytes (16 MP OOM guard). Verified on real macOS photographs (`Big Sur Coastline` 356×356, `Big Sur Mountains`), real audio (`Funk.aiff` → 16-bit WAV), and a flat UI screenshot (`1024×241` PNG):
+
+| Real Test Sample | Embedded Payload | Measured `RS est` | `Trailing` | Verdict (`hq_scan_media`) |
+| :--- | :--- | ---: | ---: | :--- |
+| Clean photo (`PNG` / `WebP VP8L` / `BMP`) | `0%` (clean) | **`0.42%`** | `0 B` | Clean (`0` FP) |
+| Clean 16-bit WAV audio (`Funk.aiff`) | `0%` (clean) | **`0.18%`** | `0 B` | Clean (`0` FP) |
+| Clean flat UI screenshot (`1024×241` PNG) | `0%` (clean, `flat=true`) | **`0.00%`** | `0 B` | Clean (`0` FP) |
+| Real PNG photo · `10%` sequential LSB | `10%` sequential | **`16.58%`** (`Chi² 0.989`) | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| Real PNG photo · `20%` / `40%` random LSB | `20%` / `40%` scattered | **`20.41%` / `41.02%`** | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| Real WebP (`VP8L`) photo · `30%` random LSB | `30%` scattered | **`30.89%`** | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| Real BMP photo · `30%` random LSB | `30%` scattered | **`30.08%`** | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| Real 16-bit WAV audio · `30%` random LSB | `30%` scattered (2nd-order RS) | **`26.90%`** | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| Flat UI screenshot · `30%` random LSB | `30%` scattered (`flat→false`) | **`30.10%`** | `0 B` | **CAUGHT** (`lsb_suspicious`) |
+| EOF trailer (`PNG` / `WebP` / `JPEG` / `WAV`) | `+537 B` ZIP after container EOF | `0.18%–0.42%` | **`537 B`** | **CAUGHT** (`trailing_bytes`) |
+
+> **Honest detection boundary:** At `10%` scattered random LSB, `rs_payload_est` still measures `10.37%` accurately, while the default `lsb_suspicious` alarm gate sits at `12%` to avoid false positives on noisy photos (in SQL you can filter custom thresholds directly via `rs_payload_est > 0.08`). Lossy `JPEG` / `VP8` DCT stego is not covered by spatial LSB (`lsb_applicable = false`, EOF trailer check always active).
+
+---
+
+## Standalone HQ-Sphere Core (CLI, Rust Crate & C ABI)
+
+HQ-Sphere maps every 64-bit word (`u64`) into a 4D unit ball via **4 branchless hardware `POPCNT` instructions** and extracts two complementary algebraic invariants: spherical harmonic band energies `(E0, E1, E2)` (invariant to bitwise inversion `XOR 0xFF` and block shuffling) and a non-commutative 4D unit quaternion `Q` (sensitive to even a single 8-byte adjacent block swap inside 100 MiB of noise while staying invariant to zero-padding).
+
+```bash
+cargo build --release
+
+# 56-byte structural + quaternion fingerprint & binary diff
+./target/release/hqs fingerprint --parallel binary.bin
+./target/release/hqs compare --parallel build_a.bin build_b.bin
+
+# O(1)-RAM streaming X-Ray & multi-format media LSB/EOF stego scanner
+./target/release/hqs scan firmware_or_archive.bin
+./target/release/hqs scan --media suspicious_photo.webp
+
+# Compact HQS3 SimHash CSR-MIH index & search (.docx, .pdf, .rtf, .md, code)
+./target/release/hqs index ~/Projects --out projects.hqs
+./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs
+./target/release/hqs cache status
+```
+
+Embed directly into C/C++, Go, Python, DuckDB, or SQLite via [`include/hq_sphere.h`](include/hq_sphere.h) and `target/release/libhq_sphere.a`.
+
+---
+
+## Repository Layout
+
+```text
+pg_hqsphere/        # Native PostgreSQL PGXS extension (C gateway, SQL opclass &?, Dockerfile, tests)
+include/            # Standalone C ABI header (hq_sphere.h)
+src/
+├── ffi.rs          # extern "C" staticlib boundary powering pg_hqsphere & external bindings
+├── projection.rs   # Branchless 4-POPCNT u64 -> 4D unit ball projection
+├── harmonics.rs    # Real spherical harmonics (l = 0, 1, 2), band energies (E0, E1, E2), d_full, d_inv
+├── quaternion.rs   # Non-commutative Hamilton product accumulator (order-sensitive, zero-padding invariant)
+├── parallel.rs     # SIMD-friendly chunked rayon engine (512 KB chunks, 7.07 GB/s)
+├── stream.rs       # O(1)-RAM sliding-window X-Ray with 13-window contextual dipole gate
+├── index.rs        # SphericalLSHIndex<T> (0% FN for small Hamming radii k = 1..3)
+├── mih.rs          # Flat Inline-Key CSR MultiIndexHamming<T> (0% FN for k = 4..15)
+├── simhash.rs      # 64-bit Unicode-aware SimHash (FNV-1a)
+├── extract.rs      # Built-in text extractors (.docx, .pdf, .rtf, plain text & code)
+├── search.rs       # Compact HQS3 local search engine (16 B/chunk, lazy disk snippets)
+├── manifest.rs     # Unified ~/.cache/hq-sphere/manifest.json registry, audit & prune
+└── bin/hqs.rs      # Unified CLI binary
+```
+
+For full mathematical proofs and empirical logs, see [HQ_SPHERE_SPEC.md](HQ_SPHERE_SPEC.md), [RESEARCH_LOG.md](RESEARCH_LOG.md), and [ROADMAP.md](ROADMAP.md).
+
+---
+
+## Unified Dual Licensing (Open Source & Commercial)
+
+Both **`pg_hqsphere`** and **`HQ-Sphere Core`** share **one unified dual-license**:
+
+1. **Open Source — GNU AGPL v3.0 ([LICENSE](LICENSE)):** Free for open-source projects, research, evaluation, and AGPL-3.0 services. Because both the core engine and extension are AGPL-3.0, re-wrapping `HQ-Sphere Core` into a proprietary database extension or closed SaaS still requires a Commercial License.
+2. **Commercial License ([COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)):** Two clear tiers for closed-source production:
+   - **`pg_hqsphere` Production Server License** — run `pg_hqsphere` in proprietary PostgreSQL backends without AGPL-3.0 disclosure.
+   - **`HQ-Sphere Core` OEM / SDK License** — embed the Rust/C engine into proprietary DLP, EDR, SIEM, storage appliances, or other databases.
+
+All third-party Rust dependencies in `Cargo.toml` use permissive licenses (`MIT` / `Apache-2.0`).
+
+---
+
+## Contributing
+
+Contributions, PostgreSQL packaging/benchmarks, and bindings (DuckDB/SQLite/Python/Go) are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Contributor License Agreement (CLA.md)](CLA.md) before opening a pull request.

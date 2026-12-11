@@ -1,0 +1,20 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+*.pdb
+
+# Binary data / local index artifacts
+*.bin
+*.hqs
+*.hqrag
+
+# OS files
+.DS_Store
+
+# PostgreSQL PGXS build artifacts
+pg_hqsphere/*.o
+pg_hqsphere/*.so
+pg_hqsphere/*.dylib
+pg_hqsphere/*.bc
+pg_hqsphere/*.a
+pg_hqsphere/*.pc

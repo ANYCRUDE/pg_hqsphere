@@ -1,0 +1,5 @@
+# pg_hqsphere extension control file
+comment = 'HQ-Sphere: 0% FN Hamming/pHash MIH Index, 7+ GB/s 56B Binary Fingerprint & Stego X-Ray'
+default_version = '0.1.0'
+module_pathname = '$libdir/pg_hqsphere'
+relocatable = true
