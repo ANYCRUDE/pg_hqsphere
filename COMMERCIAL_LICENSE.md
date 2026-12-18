@@ -14,7 +14,7 @@ Both the **PostgreSQL extension (`pg_hqsphere`)** and the underlying **HQ-Sphere
 ### 1. `pg_hqsphere` Production Server License
 Designed for SaaS companies, marketplaces, media platforms, fraud/trust-and-safety teams, and enterprises running `pg_hqsphere` in closed-source PostgreSQL backends.
 - Deploy `pg_hqsphere` on commercial PostgreSQL clusters (self-hosted, Kubernetes, Docker, or private cloud) without AGPL-3.0 source-disclosure requirements.
-- Includes full access to `hq_mih_gin_ops` exact-selectivity 0% FN Hamming/pHash indexing, 56-byte binary fingerprinting, and `hq_scan` steganography X-Ray.
+- Includes access to `hq_mih_gin_ops` for candidate selection with estimated selectivity, final Hamming verification on stored 64-bit keys, 56-byte structural fingerprinting and heuristic media analysis via `hq_scan`.
 - Optional enterprise SLA, PostgreSQL major-version packaging (`.deb`/`.rpm`/Docker), and priority engineering support.
 
 ### 2. `HQ-Sphere Core` OEM / SDK License

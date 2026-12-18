@@ -12,7 +12,7 @@
       }
     } catch (_) {}
   </script>
-  <meta name="description" content="PostgreSQL 14–18 Hamming radius search, 56-byte structural fingerprints, stream summaries and media analysis with HQ-Sphere" />
+  <meta name="description" content="Search text, images, video frames and audio by 64-bit fingerprint in PostgreSQL 14–18. Set a Hamming radius in SQL and use GIN to find candidates." />
   <title>pg_hqsphere — Exact Hamming Search &amp; Binary Analysis for PostgreSQL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1654,8 +1654,8 @@
         <div>
           <p class="spec-line" data-i18n="hero_spec">PostgreSQL 14–18   /   0.2.1 RC</p>
           <p class="spec-note" data-i18n="hero_spec_note">Preview of 0.2.1. The release is not yet available.</p>
-          <h1 data-i18n="hero_title">Find similar hashes in PostgreSQL</h1>
-          <p class="hero-lead" data-i18n="hero_lead">Looking for near-duplicate photos? Store a 64-bit perceptual hash per image. Choose how many bits may differ. GIN finds candidates and PostgreSQL checks the full Hamming distance.</p>
+          <h1 data-i18n="hero_title">Find similar data in PostgreSQL</h1>
+          <p class="hero-lead" data-i18n="hero_lead">Find near-duplicates in text, images, video or audio. Store a 64‑bit fingerprint for each item and set how many bits may differ in SQL. No separate search service is needed.</p>
 
           <div class="cta-row">
             <a class="btn btn-primary" href="#quickstart" data-i18n="cta_start">Install from source</a>
@@ -1709,7 +1709,7 @@
               <div data-dist="8" class="">ID 4<span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>d = 8</div>
             </div>
           </div>
-          <p class="radius-hint" data-i18n="radius_note">Interactive example with pg_hqsphere installed. Move the slider to change the SQL and expected rows.</p>
+          <p class="radius-hint" data-i18n="radius_note">This example uses four image hashes. Move the slider to see how the SQL and matching IDs change. The demo runs in your browser.</p>
         </figure>
       </div>
     </section>
@@ -1804,7 +1804,7 @@
         </div>
         <div class="timing-note">
           <p data-i18n="method">PostgreSQL 16.11 · Apple M1 Pro · generic plan · JIT off. Median server execution time in five runs after warm-up. Both queries sort by distance and ID. Table sizes differ. These local results depend on data and settings.</p>
-          <p data-i18n="prereq">The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.</p>
+          <p data-i18n="prereq">Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.</p>
           <a href="./examples/prepare_radius.sql" download data-i18n="download">Download SQL</a>
           <a href="./examples/radius.csv" download data-i18n="csv">Five runs and warm-up (CSV)</a>
         </div>
@@ -2300,7 +2300,7 @@ fn main() {
         theme_to_dark: 'Switch to\u00A0dark theme',
         theme_to_light: 'Switch to\u00A0light theme',
         radius_name: "Radius in bits",
-        radius_note: "Interactive example with pg_hqsphere installed. Move the slider to change the SQL and expected rows.",
+        radius_note: "This example uses four image hashes. Move the slider to see how the SQL and matching IDs change. The demo runs in your browser.",
         row_label: "Matching IDs",
         rare: "Rare key",
         frequent: "Frequent key",
@@ -2311,11 +2311,11 @@ fn main() {
         method: "PostgreSQL 16.11 · Apple M1 Pro · generic plan · JIT off. Median server execution time in five runs after warm-up. Both queries sort by distance and ID. Table sizes differ. These local results depend on data and settings.",
         download: "Download SQL",
         csv: "Five runs and warm-up (CSV)",
-        prereq: "The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.",
+        prereq: "Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.",
         hero_spec: "PostgreSQL 14–18   /   0.2.1 RC",
         hero_spec_note: "Preview of 0.2.1. The release is not yet available.",
-        hero_title: "Find similar hashes in PostgreSQL",
-        hero_lead: "Looking for near-duplicate photos? Store a 64-bit perceptual hash per image. Choose how many bits may differ. GIN finds candidates and PostgreSQL checks the full Hamming distance.",
+        hero_title: "Find similar data in PostgreSQL",
+        hero_lead: "Find near-duplicates in text, images, video or audio. Store a 64‑bit fingerprint for each item and set how many bits may differ in SQL. No separate search service is needed.",
         cta_start: "Install from source",
         cta_bench: "Compare query plans",
         cta_lic: 'Commercial license',
@@ -2438,7 +2438,7 @@ fn main() {
         theme_to_dark: 'Переключить на\u00A0тёмную тему',
         theme_to_light: 'Переключить на\u00A0светлую тему',
         radius_name: "Радиус в битах",
-        radius_note: "Пример для базы с установленным pg_hqsphere. Ползунок меняет SQL и ожидаемый результат.",
+        radius_note: "В примере четыре хеша изображений. Двигайте ползунок, чтобы увидеть, как меняются SQL и список совпадений. Демонстрация работает в браузере.",
         row_label: "Найденные ID",
         rare: "Редкий ключ",
         frequent: "Частый ключ",
@@ -2449,11 +2449,11 @@ fn main() {
         method: "PostgreSQL 16.11 · Apple M1 Pro · общий план · JIT выключен. Медиана времени исполнения на сервере по пяти замерам после прогрева. Оба запроса сортируют по расстоянию и ID. Размеры таблиц различаются. Результат зависит от данных и настроек.",
         download: "Скачать SQL",
         csv: "Замеры и прогрев (CSV)",
-        prereq: "Скачиваемый SQL использует hq_mih_probes_tight из предварительной версии 0.2.1. В текущей публичной сборке этой функции пока нет. Для запроса нужны таблица media_hashes(id, hash) и индекс GIN. На стороне клиента проверьте, что k лежит в диапазоне 0–64.",
+        prereq: "Выберите отпечаток, который отражает сходство объектов, например SimHash для текста или перцептивный хеш для изображений. Сравнивайте ключи, полученные одним алгоритмом с одинаковыми настройками. Скачиваемый SQL использует hq_mih_probes_tight из предварительной версии 0.2.1. В текущей публичной сборке этой функции пока нет. Для запроса нужны таблица media_hashes(id, hash) и индекс GIN. На стороне клиента проверьте, что k лежит в диапазоне 0–64.",
         hero_spec: "PostgreSQL 14–18   /   0.2.1 RC",
         hero_spec_note: "Предпросмотр версии 0.2.1. Релиз пока не опубликован.",
-        hero_title: "Поиск похожих хешей в PostgreSQL",
-        hero_lead: "Сохраните 64-битные хеши фотографий и задайте, сколько битов могут отличаться. GIN отберёт кандидатов, а PostgreSQL проверит расстояние Хэмминга.",
+        hero_title: "Поиск похожих данных в PostgreSQL",
+        hero_lead: "Ищите похожие тексты, изображения, кадры видео и аудиофрагменты. Сохраните 64‑битные отпечатки и задайте в SQL, сколько битов могут отличаться. Отдельный поисковый сервис не нужен.",
         cta_start: "Установить",
         cta_bench: "Замеры",
         cta_lic: 'Коммерческая лицензия',

@@ -6,15 +6,17 @@
 [![PostgreSQL 14-18](https://img.shields.io/badge/PostgreSQL-14%E2%80%9318-336791.svg)](pg_hqsphere/README.md)
 [![Rust 2021](https://img.shields.io/badge/rust-2021%2B-orange.svg)](Cargo.toml)
 
+**`pg_hqsphere`** helps you find similar text, images, video frames and audio clips directly in PostgreSQL 14–18. Store 64‑bit fingerprints in a `bigint` column and set the number of bits that may differ in SQL. No separate search service is needed.
+
+Choose a fingerprint that reflects similarity in your data. For example, use SimHash for text or a perceptual hash for images and video frames. For audio, supply compatible 64‑bit fingerprints of clips. Compare fingerprints produced by the same algorithm with the same settings. [Try changing the search radius in your browser](https://anycrude.github.io/pg_hqsphere/).
+
+The HQ-Sphere Rust engine also computes 56-byte structural fingerprints and flags unusual patterns in files and streams. You can use the `hqs` CLI, the Rust crates or the [C interface](include/hq_sphere.h) without a database.
+
+1. **Search.** GIN narrows the candidates. Keep `hq_hamming` in the query for exact results on the stored keys. The planner estimates candidate frequency under a model. A small bit distance alone cannot establish that two images or documents are similar.
+2. **Compare.** The four coordinates of a projected word lie in the unit ball. `HQS1` combines nine harmonic coefficients with a quaternion. Some byte changes and block permutations produce the same fingerprint. Use a cryptographic digest when identity matters.
+3. **Inspect.** `hq_scan` summarizes overlapping segments. `hq_scan_media` checks media trailers and supported low-bit patterns. Compression and encryption can look alike. Treat alerts as leads for review.
+
 > **Why `pg_hqsphere`?** **`pg_`** (PostgreSQL 14–18) + **`hq`** (Harmonic Quaternion) + **`sphere`** (4D binary unit sphere).
-
-**`pg_hqsphere`** is a native **PostgreSQL extension** powered by the **HQ-Sphere Rust/C engine**, bringing three production capabilities directly into SQL — with **zero external search clusters**, **full PostgreSQL ACID/MVCC/WAL**, and a **mathematical 0% False Negatives guarantee**:
-
-1. **Exact 0% FN Hamming / Perceptual-Hash (`pHash`/`dHash`) / SimHash Index** — native transactional PostgreSQL **GIN** expression index with custom operator class **`hq_mih_gin_ops`** (`&?`) and exact `RESTRICT` selectivity estimation. **Up to 321× faster** than `Seq Scan` on 1,000,000 rows (`0.12–0.17 ms` at `k = 3`, `1.46 ms` at `k = 7`, automatic `Bitmap Index Scan` across `k = 0..11`).
-2. **56-Byte Binary Structural & Quaternion Fingerprinting (`7.07 GB/s` core)** — `hq_fingerprint(bytea)`, XOR-invariant `hq_d_inv`, and block-swap-sensitive `hq_delta_theta` right in SQL.
-3. **`O(1)`-RAM Entropy X-Ray & Multi-Format LSB Steganalysis** — `hq_scan(bytea)` catches hidden embedded payloads inside encrypted/compressed blobs without false alarms on multilingual UTF-8/UTF-16, JSON, and hex (**4.3× faster** than Shannon entropy), while `hq_scan_media(bytea)` runs **RS Steganalysis + Chi-Square PoV + EOF trailer checks** across **PNG, lossless WebP (`VP8L`), BMP, WAV (PCM audio), and JPEG**.
-
-> **Standalone Core Included:** The same repository ships the underlying **HQ-Sphere Core** (`libhq_sphere.a` + [`include/hq_sphere.h`](include/hq_sphere.h) C ABI, Rust crate, and zero-daemon CLI `hqs`) for direct use in Rust, C/C++, Go, Python, DuckDB, or local forensic triage.
 
 ---
 
