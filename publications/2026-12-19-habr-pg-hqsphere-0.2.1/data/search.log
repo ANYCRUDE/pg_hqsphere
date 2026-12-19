@@ -1,0 +1,6 @@
+ru 0 n 30 median_ms 4.645 range 4.36 4.91 offset 1048068
+ru 1 n 30 median_ms 1.95 range 1.86 2.1 offset 1048068
+en 0 n 30 median_ms 2.715 range 2.54 2.88 offset 579606
+en 1 n 30 median_ms 0.742085 range 0.68938 0.90704 offset 579606
+mix 0 n 30 median_ms 0.22348 range 0.20117 0.26017 offset 0
+mix 1 n 30 median_ms 0.21823 range 0.19371000000000002 0.24988 offset 0

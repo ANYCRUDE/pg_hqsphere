@@ -1,0 +1,9 @@
+actual h1 320 29 px
+minimum label at viewport 320 14.20 px
+OK 320 no page overflow, 5 figures loaded, no JS errors
+actual h1 390 29 px
+minimum label at viewport 390 17.70 px
+OK 390 no page overflow, 5 figures loaded, no JS errors
+actual h1 1280 43 px
+minimum label at viewport 1280 24.00 px
+OK 1280 no page overflow, 5 figures loaded, no JS errors

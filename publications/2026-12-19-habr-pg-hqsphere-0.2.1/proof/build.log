@@ -1,0 +1,23 @@
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling crossbeam-deque v0.8.8
+   Compiling cfg-if v1.0.5
+   Compiling rayon-core v1.13.0
+   Compiling quick-error v2.0.1
+   Compiling bitflags v2.13.2
+   Compiling either v1.19.0
+   Compiling byteorder-lite v0.1.0
+   Compiling miniz_oxide v0.9.1
+   Compiling fdeflate v0.3.7
+   Compiling miniz_oxide v0.8.9
+   Compiling image-webp v0.2.5
+   Compiling flate2 v1.1.11
+   Compiling png v0.18.1
+   Compiling rayon v1.12.0
+   Compiling hq-stego v0.2.1 ($WORK/source/crates/hq-stego)
+   Compiling hq-core v0.2.1 ($WORK/source/crates/hq-core)
+   Compiling hq-ffi v0.2.1 ($WORK/source/crates/hq-ffi)
+    Finished `release` profile [optimized] target(s) in 5.40s

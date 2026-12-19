@@ -1,0 +1,15 @@
+bash $WORK/repro/cluster.sh 16 custom bash $WORK/repro/pg-settings.sh
+waiting for server to start.... done
+server started
+private local cluster verified $WORK/pg16 98171
+PostgreSQL 16.11 (Homebrew) on aarch64-apple-darwin25.2.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit|f|2
+PKGLIBDIR|$WORK/pg16/opt/postgresql@16/lib/postgresql
+SHAREDIR|$WORK/pg16/opt/postgresql@16/share/postgresql@16
+128MB
+4MB
+off
+off
+
+waiting for server to shut down.... done
+server stopped
+EXIT 0

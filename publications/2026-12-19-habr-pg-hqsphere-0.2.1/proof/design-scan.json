@@ -1,0 +1,12 @@
+[
+  {
+    "antipattern": "oversized-h1",
+    "name": "Oversized hero headline",
+    "description": "A full-sentence headline set at display size ends up dominating the viewport, leaving no room for anything else above the fold. A punchy one- or two-word headline at that size is fine — the problem is a long headline blown up too large. Set long headlines smaller, or tighten the copy.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "$WORK/article/index.html",
+    "line": 0,
+    "snippet": "176px h1, 91 chars \"Поиск по 64-битным отпечаткам в PostgreSQL. Как устроен pg_h\""
+  }
+]

@@ -1,0 +1,31 @@
+Snapshot: sample (1 files, 1 analyzed, 0 skipped, 1 B)
+Output:   before.hqsnap (205 B, 205.0 B/file) in 7.5 ms
+Alerts:   0 high-severity findings in analyzed files.
+Snapshot: sample (1 files, 1 analyzed, 0 skipped, 1 B)
+Output:   after.hqsnap (205 B, 205.0 B/file) in 5.3 ms
+Alerts:   0 high-severity findings in analyzed files.
+{
+  "old_label": "sample",
+  "new_label": "sample",
+  "integrity_mode": "sha256",
+  "unchanged_count": 0,
+  "structural_match_count": 1,
+  "byte_verified_unchanged_count": 0,
+  "unanalyzed_count": 0,
+  "added_count": 0,
+  "removed_count": 0,
+  "changed_count": 1,
+  "new_security_alerts": 0,
+  "changes": [
+    {
+      "rel_path": "a.txt",
+      "kind": "modified",
+      "old_size": 1,
+      "new_size": 1,
+      "d_full": 0.0,
+      "d_inv": 0.0,
+      "delta_theta_deg": 0.0,
+      "detail": "structural match without matching SHA-256 digests"
+    }
+  ]
+}
