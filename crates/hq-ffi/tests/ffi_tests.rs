@@ -3,8 +3,9 @@ use std::collections::{HashMap, HashSet};
 use hq_core::HQ_FINGERPRINT_SIZE;
 use hq_sphere::{
     hq_fingerprint_bytes, hq_fingerprint_d_full, hq_fingerprint_d_inv, hq_fingerprint_delta_theta,
-    hq_fingerprint_energies, hq_hamming_u64, hq_mih_probe_count, hq_mih_probes, hq_mih_tokens,
-    hq_scan_media, hq_scan_summary, hq_simhash_utf8, HQMediaStegoC, HQScanSummaryC,
+    hq_fingerprint_energies, hq_hamming_u64, hq_mih_probe_count, hq_mih_probes,
+    hq_mih_probes_tight, hq_mih_tight_probe_count, hq_mih_tokens, hq_scan_media, hq_scan_summary,
+    hq_simhash_utf8, HQMediaStegoC, HQScanSummaryC,
 };
 
 struct XorShift64(u64);
@@ -241,44 +242,68 @@ fn ffi_mih_gin_tokens_zero_false_negatives() {
     assert_eq!(hq_mih_probe_count(15), 2788);
     assert_eq!(hq_mih_probe_count(16), 0);
 
-    for max_k in [0u32, 3, 4, 7, 8, 11, 12, 15] {
-        let count = hq_mih_probe_count(max_k);
-        let mut probes = vec![0i32; count];
-        let written = unsafe { hq_mih_probes(query, max_k, probes.as_mut_ptr(), probes.len()) };
-        assert_eq!(written, count);
+    let tight_counts = [
+        1, 2, 3, 4, 20, 36, 52, 68, 188, 308, 428, 548, 1108, 1668, 2228, 2788,
+    ];
+    for max_k in 0u32..16 {
+        for tight in [false, true] {
+            let count = if tight {
+                hq_mih_tight_probe_count(max_k)
+            } else {
+                hq_mih_probe_count(max_k)
+            };
+            let expected = if tight {
+                tight_counts[max_k as usize]
+            } else {
+                [4, 68, 548, 2788][max_k as usize / 4]
+            };
+            assert_eq!(count, expected);
+            let mut probes = vec![0i32; count];
+            let generate = if tight {
+                hq_mih_probes_tight
+            } else {
+                hq_mih_probes
+            };
+            let written = unsafe { generate(query, max_k, probes.as_mut_ptr(), probes.len()) };
+            assert_eq!(written, count);
 
-        // GIN overlap (`&&`) candidate collection + exact Hamming filter
-        let mut candidates = HashSet::new();
-        for p in &probes {
-            if let Some(postings) = gin.get(p) {
-                candidates.extend(postings.iter().copied());
+            // GIN overlap (`&&`) candidate collection + exact Hamming filter
+            let mut candidates = HashSet::new();
+            for p in &probes {
+                if let Some(postings) = gin.get(p) {
+                    candidates.extend(postings.iter().copied());
+                }
             }
+            let gin_hits: HashSet<usize> = candidates
+                .into_iter()
+                .filter(|&idx| (keys[idx] ^ query).count_ones() <= max_k)
+                .collect();
+
+            // Exact brute-force truth
+            let truth: HashSet<usize> = keys
+                .iter()
+                .enumerate()
+                .filter_map(|(idx, &k)| ((k ^ query).count_ones() <= max_k).then_some(idx))
+                .collect();
+
+            assert_eq!(
+                gin_hits, truth,
+                "MIH GIN tokens must have 0% False Negatives at max_k={max_k}"
+            );
+            assert!(truth.len() >= (max_k as usize + 1));
         }
-        let gin_hits: HashSet<usize> = candidates
-            .into_iter()
-            .filter(|&idx| hq_hamming_u64(keys[idx], query) <= max_k)
-            .collect();
-
-        // Exact brute-force truth
-        let truth: HashSet<usize> = keys
-            .iter()
-            .enumerate()
-            .filter_map(|(idx, &k)| (hq_hamming_u64(k, query) <= max_k).then_some(idx))
-            .collect();
-
-        assert_eq!(
-            gin_hits, truth,
-            "MIH GIN tokens must have 0% False Negatives at max_k={max_k}"
-        );
-        assert!(truth.len() >= (max_k as usize + 1));
     }
-
     // Small capacity / invalid max_k safety
     let mut tiny = [0i32; 2];
     unsafe {
         assert_eq!(hq_mih_probes(query, 3, tiny.as_mut_ptr(), tiny.len()), 0);
-        assert_eq!(hq_mih_probes(query, 16, tiny.as_mut_ptr(), 100), 0);
+        assert_eq!(hq_mih_probes(query, 16, tiny.as_mut_ptr(), tiny.len()), 0);
         assert_eq!(hq_mih_tokens(query, std::ptr::null_mut()), -1);
+        assert_eq!(hq_mih_tight_probe_count(u32::MAX), 0);
+        assert_eq!(hq_mih_probes_tight(query, 0, std::ptr::null_mut(), 1), 0);
+        assert_eq!(hq_mih_probes_tight(query, 16, tiny.as_mut_ptr(), 2), 0);
+        assert_eq!(hq_mih_probes_tight(query, 2, tiny.as_mut_ptr(), 2), 0);
+        assert_eq!(tiny, [0, 0]);
     }
 }
 
@@ -342,4 +367,57 @@ fn ffi_scan_media_png_lsb_and_jpeg_trailer() {
     assert_eq!(rep_png.format_code, 1); // png
     assert_eq!(rep_png.lsb_suspicious, 1);
     assert!(rep_png.rs_payload_est > 0.15);
+}
+
+#[test]
+fn ffi_summary_matches_full_rust_scan_including_partial_words() {
+    let mut bytes = [[0; 256], [b'A'; 256]].concat().repeat(30);
+    bytes.extend_from_slice(b"tail!");
+    for window in [0, 3, 31, 32, 65, u32::MAX] {
+        let size = if window == 0 {
+            hq_core::DEFAULT_WINDOW_SIZE
+        } else {
+            window as usize
+        };
+        let full = hq_core::HQStreamAnalyzer::new(size).scan_bytes(&bytes);
+        let mut out = HQScanSummaryC::default();
+        // SAFETY: both buffers are live and correctly sized throughout the call.
+        let code = unsafe { hq_scan_summary(bytes.as_ptr(), bytes.len(), window, &mut out) };
+        assert_eq!(code, 0);
+        assert_eq!(out.noise_ratio, full.noise_ratio());
+        assert_eq!(out.segment_count as usize, full.segments.len());
+        assert_eq!(out.anomaly_count as usize, full.anomalies().len());
+        assert_eq!(
+            out.first_anomaly_offset,
+            full.anomalies().first().map_or(-1, |s| s.start_byte as i64)
+        );
+        assert_eq!(
+            out.first_anomaly_len,
+            full.anomalies().first().map_or(0, |s| s.len() as i64)
+        );
+    }
+}
+
+#[test]
+fn invalid_input_lengths_fail_before_reading_or_modifying_output() {
+    let byte = 0u8;
+    let mut out = [0x5a; 56];
+    let mut summary = HQScanSummaryC::default();
+    let mut media = HQMediaStegoC::default();
+    // SAFETY: an absent non-empty input or an unrepresentable length is
+    // rejected before dereferencing the input. Output buffers are valid.
+    unsafe {
+        for (ptr, len) in [(std::ptr::null(), 1), (&byte as *const u8, usize::MAX)] {
+            assert_eq!(hq_fingerprint_bytes(ptr, len, 0, out.as_mut_ptr()), -1);
+            assert_eq!(hq_scan_summary(ptr, len, 32, &mut summary), -1);
+            assert_eq!(hq_scan_media(ptr, len, &mut media), -1);
+            assert_eq!(hq_simhash_utf8(ptr, len), 0);
+            assert_eq!(out, [0x5a; 56]);
+        }
+        assert_eq!(
+            hq_fingerprint_bytes(std::ptr::null(), 0, 0, out.as_mut_ptr()),
+            0
+        );
+        assert_eq!(out, hq_core::HQEngine::process_bytes(&[]).to_bytes());
+    }
 }

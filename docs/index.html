@@ -1612,7 +1612,7 @@
     <div class="wrap topbar-inner">
       <a class="brand" href="#">
         <span>pg_hqsphere</span>
-        <span class="brand-ver">0.2.1 RC</span>
+        <span class="brand-ver">0.2.1</span>
       </a>
 
       <nav class="nav" aria-label="Primary navigation">
@@ -1652,8 +1652,8 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="spec-line" data-i18n="hero_spec">PostgreSQL 14–18   /   0.2.1 RC</p>
-          <p class="spec-note" data-i18n="hero_spec_note">Preview of 0.2.1. The release is not yet available.</p>
+          <p class="spec-line" data-i18n="hero_spec">PostgreSQL 14–18   /   0.2.1</p>
+          <p class="spec-note" data-i18n="hero_spec_note"></p>
           <h1 data-i18n="hero_title">Find similar data in PostgreSQL</h1>
           <p class="hero-lead" data-i18n="hero_lead">Find near-duplicates in text, images, video or audio. Store a 64‑bit fingerprint for each item and set how many bits may differ in SQL. No separate search service is needed.</p>
 
@@ -1804,14 +1804,14 @@
         </div>
         <div class="timing-note">
           <p data-i18n="method">PostgreSQL 16.11 · Apple M1 Pro · generic plan · JIT off. Median server execution time in five runs after warm-up. Both queries sort by distance and ID. Table sizes differ. These local results depend on data and settings.</p>
-          <p data-i18n="prereq">Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.</p>
+          <p data-i18n="prereq">Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The SQL example needs media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.</p>
           <a href="./examples/prepare_radius.sql" download data-i18n="download">Download SQL</a>
           <a href="./examples/radius.csv" download data-i18n="csv">Five runs and warm-up (CSV)</a>
         </div>
 
         <div class="stego-grid">
           <div class="info-box"><h3>HQS3 · SimHash</h3><p class="sec-lead" data-i18n="rc_preview">For plain text hqs search checks the chunk boundary and SimHash in the prefix read. A later NUL or invalid UTF-8 can exclude that file on re-indexing even when an early preview is available. A stale hit can retain its offset without a preview.</p></div>
-          <div class="info-box"><h3>HQSNAP01 · HQS1</h3><p class="sec-lead" data-i18n="rc_match">HQS1 occupies 56 bytes. In HQSNAP01 even A → D can count as a structural match. unchanged_count is a legacy alias for structural_match_count. byte_verified_unchanged_count stays zero. Check unanalyzed_count separately. CRC32 checks the container. A changed file can give exit 0. Only new High alerts make diff --strict return 2.</p></div>
+          <div class="info-box"><h3>HQSNAP01/02 · HQS1</h3><p class="sec-lead" data-i18n="rc_match">HQS1 (56 bytes) can match even for A → D. Two HQSNAP02 snapshots also require equal SHA-256 digests for unchanged_count. With two HQSNAP01 files this count remains structural. With mixed versions it is zero. Check byte_verified_unchanged_count and unanalyzed_count separately. Only new High alerts make diff --strict return 2.</p></div>
         </div>
       </div>
     </section>
@@ -2027,10 +2027,10 @@
               <div>
                 <div class="eco-meta">PG 14–18 · Rust · C ABI</div>
                 <h3>pg_hqsphere + hqs CLI</h3>
-                <p data-i18n="eco1_p">Build the&nbsp;PostgreSQL extension, CLI and&nbsp;C library from the&nbsp;same checkout. The&nbsp;v0.2.0 Git tag predates these updates.</p>
+                <p data-i18n="eco1_p">Build the PostgreSQL extension from source. The 0.2.1 release plan includes hqs for Linux x86-64, Linux arm64 and macOS arm64.</p>
               </div>
               <div>
-                <a class="btn" href="https://github.com/ANYCRUDE/pg_hqsphere/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer" data-i18n="eco1_btn">Earlier v0.2.0 tag ↗</a>
+                <a class="btn" href="https://github.com/ANYCRUDE/pg_hqsphere/releases" target="_blank" rel="noopener noreferrer" data-i18n="eco1_btn">GitHub releases ↗</a>
               </div>
             </article>
 
@@ -2038,7 +2038,7 @@
               <div>
                 <div class="eco-meta">GitHub Action · SARIF 2.1.0</div>
                 <h3>ANYCRUDE/hqs-audit-action@v1</h3>
-                <p data-i18n="eco2_p">The Action creates a local SARIF 2.1.0 file. Uploading requires a separate step and permissions. Review paths, locations and rule messages first. The same-release SHA-256 checks archive bytes without independently authenticating the publisher. The Action ref and CLI tag are separate. The CLI default stays v0.2.0.</p>
+                <p data-i18n="eco2_p">The Action creates a local SARIF 2.1.0 file. Uploading requires a separate step and permissions. Review paths, locations and rule messages first. The same-release SHA-256 checks archive bytes without independently authenticating the publisher. The Action ref and CLI tag are separate. The Action defaults to v0.2.1 on Linux arm64 and v0.2.0 elsewhere. Linux arm64 requires a published archive.</p>
               </div>
               <div>
                 <a class="btn" href="https://github.com/ANYCRUDE/hqs-audit-action" target="_blank" rel="noopener noreferrer" data-i18n="eco2_btn">Use GitHub Action&nbsp;↗</a>
@@ -2065,7 +2065,7 @@
       <div class="wrap">
         <div class="section-num" data-i18n="qs_num">06 / Installation</div>
         <h2 data-i18n="qs_title">Try pg_hqsphere from source.</h2>
-        <p class="sec-lead" data-i18n="qs_sub">These commands build the version in your checkout. The public repository does not yet include all preview features. Run from the repository root using Docker or PGXS. Use a test database for SQL.</p>
+        <p class="sec-lead" data-i18n="qs_sub">Run from the&nbsp;repository root. Choose Docker or&nbsp;PGXS with&nbsp;Rust 1.88 or&nbsp;newer. The&nbsp;SQL example needs a&nbsp;test database with&nbsp;the&nbsp;extension installed. The&nbsp;Rust example uses hq-core.</p>
 
         <div class="tabs-wrap">
           <div class="tablist" role="tablist" aria-label="Installation and usage examples">
@@ -2311,9 +2311,9 @@ fn main() {
         method: "PostgreSQL 16.11 · Apple M1 Pro · generic plan · JIT off. Median server execution time in five runs after warm-up. Both queries sort by distance and ID. Table sizes differ. These local results depend on data and settings.",
         download: "Download SQL",
         csv: "Five runs and warm-up (CSV)",
-        prereq: "Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The downloadable SQL uses hq_mih_probes_tight from the 0.2.1 preview. This function is not in the current public build. The query expects media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.",
-        hero_spec: "PostgreSQL 14–18   /   0.2.1 RC",
-        hero_spec_note: "Preview of 0.2.1. The release is not yet available.",
+        prereq: "Choose a fingerprint that reflects similarity, such as SimHash for text or a perceptual hash for images. Compare keys made with the same algorithm and settings. The SQL example needs media_hashes(id, hash) and a GIN index. Validate k from 0 to 64 in the client.",
+        hero_spec: "PostgreSQL 14–18   /   0.2.1",
+        hero_spec_note: "",
         hero_title: "Find similar data in PostgreSQL",
         hero_lead: "Find near-duplicates in text, images, video or audio. Store a 64‑bit fingerprint for each item and set how many bits may differ in SQL. No separate search service is needed.",
         cta_start: "Install from source",
@@ -2341,7 +2341,7 @@ fn main() {
         p3_good_t: 'Window summaries and\u00A0fingerprints',
         p3_good_p: 'hq_scan summarizes overlapping windows. hqs scan --summary bounds working memory at\u00A0a\u00A0fixed window size. Use a\u00A0cryptographic digest to\u00A0verify file integrity.',
         rc_preview: "For plain text hqs search checks the chunk boundary and SimHash in the prefix read. A later NUL or invalid UTF-8 can exclude that file on re-indexing even when an early preview is available. A stale hit can retain its offset without a preview.",
-        rc_match: "HQS1 occupies 56 bytes. In HQSNAP01 even A → D can count as a structural match. unchanged_count is a legacy alias for structural_match_count. byte_verified_unchanged_count stays zero. Check unanalyzed_count separately. CRC32 checks the container. A changed file can give exit 0. Only new High alerts make diff --strict return 2.",
+        rc_match: "HQS1 (56 bytes) can match even for A → D. Two HQSNAP02 snapshots also require equal SHA-256 digests for unchanged_count. With two HQSNAP01 files this count remains structural. With mixed versions it is zero. Check byte_verified_unchanged_count and unanalyzed_count separately. Only new High alerts make diff --strict return 2.",
         rc_matrix: "On eight synthetic RGB sources encoded as PNG, BMP and VP8L, the seeded test flags 0/24, 9/24 and 24/24 at 0%, 10% and 30% random replacement. These are correlated encodings. Real photo error rates remain unknown.",
         rc_noise: "bench_vs_shannon recomputes a 256-bin histogram per 256-byte window, stride 128, H ≥ 6.8. It measures MiB/s and compares a fraction of windows with a segment-length share. For 256 ASCII bytes in 8 MiB of seeded noise, 128 offsets yield 128 overlaps, 118 full covers and one exact interval. A detection need not locate both boundaries.",
         bench_num: "02 / Search",
@@ -2391,16 +2391,16 @@ fn main() {
         u4_p: 'Compare 56-byte descriptors in\u00A0a\u00A0local tool. The\u00A0quaternion angle can reflect a\u00A0change of\u00A0word order. Distinct files can have the\u00A0same descriptor.',
         eco_k: 'v0.2 Ecosystem · Built on\u00A0HQ-Sphere Core',
         eco_sub: 'One\u00A0shared Rust/C mathematical engine powering PostgreSQL, GitHub CI security gates, and\u00A0browser-side binary forensics.',
-        eco1_p: 'Build the\u00A0PostgreSQL extension, CLI and\u00A0C library from the\u00A0same checkout. The\u00A0v0.2.0 Git tag predates these updates.',
-        eco1_btn: 'Earlier v0.2.0 tag ↗',
-        eco2_p: "The Action creates a local SARIF 2.1.0 file. Uploading requires a separate step and permissions. Review paths, locations and rule messages first. The same-release SHA-256 checks archive bytes without independently authenticating the publisher. The Action ref and CLI tag are separate. The CLI default stays v0.2.0.",
+        eco1_p: "Build the PostgreSQL extension from source. The 0.2.1 release plan includes hqs for Linux x86-64, Linux arm64 and macOS arm64.",
+        eco1_btn: "GitHub releases ↗",
+        eco2_p: "The Action creates a local SARIF 2.1.0 file. Uploading requires a separate step and permissions. Review paths, locations and rule messages first. The same-release SHA-256 checks archive bytes without independently authenticating the publisher. The Action ref and CLI tag are separate. The Action defaults to v0.2.1 on Linux arm64 and v0.2.0 elsewhere. Linux arm64 requires a published archive.",
         eco2_btn: 'Use GitHub Action\u00A0↗',
         eco3_m: "Browser viewer",
         eco3_p: "Inspector parses files in the browser. The page requests external fonts. Uploaded reports may reveal filenames, sizes, fingerprints and alert metadata.",
         eco3_btn: 'Open Live Demo\u00A0↗',
         qs_num: '06 / Installation',
         qs_title: 'Try pg_hqsphere from source.',
-        qs_sub: "These commands build the version in your checkout. The public repository does not yet include all preview features. Run from the repository root using Docker or PGXS. Use a test database for SQL.",
+        qs_sub: 'Run from the\u00A0repository root. Choose Docker or\u00A0PGXS with\u00A0Rust 1.88 or\u00A0newer. The\u00A0SQL example needs a\u00A0test database with\u00A0the\u00A0extension installed. The\u00A0Rust example uses hq-core.',
         tab_install: '1. Docker &\u00A0PGXS',
         tab_sql: '2. PostgreSQL SQL',
         tab_cli: '3. Standalone CLI',
@@ -2449,9 +2449,9 @@ fn main() {
         method: "PostgreSQL 16.11 · Apple M1 Pro · общий план · JIT выключен. Медиана времени исполнения на сервере по пяти замерам после прогрева. Оба запроса сортируют по расстоянию и ID. Размеры таблиц различаются. Результат зависит от данных и настроек.",
         download: "Скачать SQL",
         csv: "Замеры и прогрев (CSV)",
-        prereq: "Выберите отпечаток, который отражает сходство объектов, например SimHash для текста или перцептивный хеш для изображений. Сравнивайте ключи, полученные одним алгоритмом с одинаковыми настройками. Скачиваемый SQL использует hq_mih_probes_tight из предварительной версии 0.2.1. В текущей публичной сборке этой функции пока нет. Для запроса нужны таблица media_hashes(id, hash) и индекс GIN. На стороне клиента проверьте, что k лежит в диапазоне 0–64.",
-        hero_spec: "PostgreSQL 14–18   /   0.2.1 RC",
-        hero_spec_note: "Предпросмотр версии 0.2.1. Релиз пока не опубликован.",
+        prereq: "Выберите отпечаток, который отражает сходство объектов, например SimHash для текста или перцептивный хеш для изображений. Сравнивайте ключи, полученные одним алгоритмом с одинаковыми настройками. Для SQL нужны таблица media_hashes(id, hash) и индекс GIN. Проверьте в клиенте, что k лежит в диапазоне 0–64.",
+        hero_spec: "PostgreSQL 14–18   /   0.2.1",
+        hero_spec_note: "",
         hero_title: "Поиск похожих данных в PostgreSQL",
         hero_lead: "Ищите похожие тексты, изображения, кадры видео и аудиофрагменты. Сохраните 64‑битные отпечатки и задайте в SQL, сколько битов могут отличаться. Отдельный поисковый сервис не нужен.",
         cta_start: "Установить",
@@ -2479,7 +2479,7 @@ fn main() {
         p3_good_t: 'Сводки по\u00A0окнам и\u00A0отпечатки',
         p3_good_p: 'hq_scan обобщает перекрывающиеся окна. При\u00A0фиксированном размере окна у\u00A0hqs scan --summary ограничен расход памяти. Для\u00A0контроля целостности используйте криптографический хеш.',
         rc_preview: "Для обычного текста hqs search сверяет границы фрагмента и SimHash по прочитанному префиксу. Если дальше встречается NUL или неверный UTF-8, раннее превью может быть видно, хотя повторная индексация исключит файл. Устаревшее попадание может сохранить смещение без превью.",
-        rc_match: "HQS1 занимает 56 байт. В HQSNAP01 даже замена A → D может дать структурное совпадение. unchanged_count дублирует structural_match_count для совместимости. byte_verified_unchanged_count всегда равен нулю. Пропуски учитывает unanalyzed_count. CRC32 проверяет контейнер. Изменение файла допускает код 0. Только новые сигналы High дают код 2 у diff --strict.",
+        rc_match: "Даже при замене A → D отпечаток HQS1 (56 байт) может совпасть. Для двух HQSNAP02 счётчик unchanged_count требует также совпадения SHA-256. Для двух HQSNAP01 он учитывает структуру, для разных версий равен нулю. Отдельно смотрите byte_verified_unchanged_count и unanalyzed_count. Только новые сигналы High дают код 2 в diff --strict.",
         rc_matrix: "Для восьми синтетических RGB-источников в PNG, BMP и VP8L тест с фиксированными seed дал 0/24, 9/24 и 24/24 сигналов при случайной замене 0%, 10% и 30% младших битов. Кодировки одного изображения связаны. Частота ошибок на реальных фото неизвестна.",
         rc_noise: "В bench_vs_shannon гистограмма на 256 значений строится заново для окна 256 байт с шагом 128 при H ≥ 6,8. Скорость указана в МиБ/с. Доля окон и доля длины сегментов имеют разный смысл. Вставка 256 байт ASCII в 8 МиБ воспроизводимого шума на 128 смещениях дала 128 пересечений, 118 полных охватов и одно точное совпадение границ.",
         bench_num: "02 / Поиск",
@@ -2529,16 +2529,16 @@ fn main() {
         u4_p: 'Сравнивайте 56-байтные описания файлов локально. Угол между кватернионами может отразить перестановку слов. Отпечатки разных файлов могут совпадать.',
         eco_k: 'Экосистема v0.2 · На\u00A0базе ядра HQ-Sphere Core',
         eco_sub: 'Один общий Rust/C-движок питает расширение PostgreSQL, проверки безопасности PR в\u00A0GitHub Actions и\u00A0браузерную форензику артефактов.',
-        eco1_p: 'Соберите расширение PostgreSQL, CLI и\u00A0библиотеку C из\u00A0одной ревизии. Тег Git v0.2.0 предшествует этим изменениям.',
-        eco1_btn: 'Прежний тег v0.2.0 ↗',
-        eco2_p: "Action создаёт локальный файл SARIF 2.1.0. Загрузка требует отдельного шага и прав. Перед отправкой проверьте пути, позиции и тексты правил. SHA-256 из того же релиза проверяет архив и не подтверждает независимо его автора. Версия Action и тег CLI выбираются отдельно. По умолчанию CLI остаётся на v0.2.0.",
+        eco1_p: "Расширение PostgreSQL собирается из исходников. Для релиза 0.2.1 запланированы архивы hqs для Linux x86-64, Linux arm64 и macOS arm64.",
+        eco1_btn: "Релизы на GitHub ↗",
+        eco2_p: "Action создаёт локальный файл SARIF 2.1.0. Загрузка требует отдельного шага и прав. Перед отправкой проверьте пути, позиции и тексты правил. SHA-256 из того же релиза проверяет архив и не подтверждает независимо его автора. Версия Action и тег CLI выбираются отдельно. Для Linux arm64 версия CLI по умолчанию — v0.2.1, для остальных платформ — v0.2.0. Для установки нужен опубликованный архив.",
         eco2_btn: 'Подключить Action\u00A0↗',
         eco3_m: "Просмотр в браузере",
         eco3_p: "Inspector разбирает файлы в браузере. Страница запрашивает внешние шрифты. При отправке отчётов можно раскрыть имена файлов, размеры, отпечатки и сведения о сигналах.",
         eco3_btn: 'Открыть живое демо\u00A0↗',
         qs_num: '06 / Установка',
         qs_title: 'Запуск pg_hqsphere из\u00A0исходников.',
-        qs_sub: "Команды собирают версию из вашей копии исходников. В публичном репозитории пока доступны не все функции предварительной версии. Запускайте команды из корня репозитория через Docker или PGXS. Для SQL используйте тестовую базу.",
+        qs_sub: 'Запускайте из\u00A0корня репозитория. Выберите Docker или\u00A0PGXS с\u00A0Rust 1.88 и\u00A0новее. Для\u00A0SQL нужна тестовая база с\u00A0установленным расширением. В\u00A0примере Rust используется hq-core.',
         tab_install: '1. Docker и\u00A0PGXS',
         tab_sql: '2. Запросы SQL',
         tab_cli: '3. Автономный CLI',

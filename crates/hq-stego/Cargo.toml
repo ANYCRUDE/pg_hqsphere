@@ -5,6 +5,7 @@ keywords = ["steganography", "forensics", "png", "webp", "security"]
 categories = ["multimedia::images", "multimedia::audio", "algorithms"]
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true

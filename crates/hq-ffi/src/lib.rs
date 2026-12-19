@@ -1,12 +1,12 @@
 //! C ABI foreign-function interface (`hq_sphere.h`) for embedding HQ-Sphere into
 //! PostgreSQL (`pg_hqsphere`), DuckDB, SQLite, C/C++, Go, and Python.
 //!
-//! All exported functions are `extern "C"`, panic-safe (`catch_unwind` at boundaries where
-//! appropriate), and operate strictly on caller-owned buffers (zero cross-FFI heap ownership).
+//! Callers own all buffers. Null, length and capacity checks cannot establish
+//! that a non-null pointer is aligned, live and large enough for the request.
 
 use std::slice;
 
-use hq_core::mih::{split_u64, MAX_MIH_SUB_K};
+use hq_core::mih::{split_u64, tight_block_radius, visit_u16_ball, MAX_MIH_SUB_K};
 use hq_core::parallel::process_bytes_parallel;
 use hq_core::simhash::{hamming_distance, simhash_64};
 use hq_core::stream::HQStreamAnalyzer;
@@ -41,13 +41,19 @@ pub struct HQScanSummaryC {
     pub first_anomaly_len: i64,
 }
 
+// A Rust slice cannot span more than isize::MAX bytes, even on a system
+// whose size_t can represent a larger count. Validate before constructing it.
+fn valid_input(data: *const u8, len: usize) -> bool {
+    len == 0 || (!data.is_null() && len <= isize::MAX as usize)
+}
+
 /// Computes a 56-byte `HQS1` fingerprint from `data[0..len]` and writes it to `out_56`.
 ///
 /// Set `parallel != 0` to use the multi-threaded `rayon` engine (recommended for buffers >= 1 MiB).
-/// Returns `0` on success, `-1` on null output pointer.
+/// Returns `0` on success, `-1` for null output, missing input or an unrepresentable length.
 ///
 /// # Safety
-/// - If `len > 0`, `data` must be valid for reads of `len` bytes.
+/// - For a non-null input and `0 < len <= isize::MAX`, the buffer must contain `len` readable bytes.
 /// - `out_56` must be valid for writes of `56` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn hq_fingerprint_bytes(
@@ -56,7 +62,7 @@ pub unsafe extern "C" fn hq_fingerprint_bytes(
     parallel: i32,
     out_56: *mut u8,
 ) -> i32 {
-    if out_56.is_null() || (len > 0 && data.is_null()) {
+    if out_56.is_null() || !valid_input(data, len) {
         return -1;
     }
     let bytes: &[u8] = if len == 0 {
@@ -98,8 +104,9 @@ pub unsafe extern "C" fn hq_fingerprint_d_full(a_56: *const u8, b_56: *const u8)
     }
 }
 
-/// Rotation & bitwise-inversion invariant L2 energy distance (`d_inv`) between two 56-byte `HQS1`
-/// fingerprints. Returns `-1.0` if either input is invalid.
+/// L2 band-energy distance between two `HQS1` fingerprints. Complementing all bits of all
+/// full words preserves the energies. Partial words get zero padding after inversion.
+/// Returns `-1.0` for missing input or an invalid fingerprint header.
 ///
 /// # Safety
 /// Both `a_56` and `b_56` must point to at least 56 readable bytes (or be null).
@@ -156,13 +163,13 @@ pub unsafe extern "C" fn hq_fingerprint_energies(
     0
 }
 
-/// Runs the `O(1)`-RAM dipole-gated streaming X-Ray scanner on `data[0..len]`.
+/// Runs the dipole-gated scanner with working space proportional to the window size on `data[0..len]`.
 ///
 /// Pass `window_words = 0` to use the default 32-word (256-byte) window.
-/// Returns `0` on success, `-1` on invalid pointers.
+/// Returns 0 on success, -1 on null output, missing input or an unrepresentable length or count.
 ///
 /// # Safety
-/// - If `len > 0`, `data` must be valid for reads of `len` bytes.
+/// - For a non-null input and `0 < len <= isize::MAX`, the buffer must contain `len` readable bytes.
 /// - `out` must be a valid non-null pointer to [`HQScanSummaryC`].
 #[no_mangle]
 pub unsafe extern "C" fn hq_scan_summary(
@@ -171,7 +178,7 @@ pub unsafe extern "C" fn hq_scan_summary(
     window_words: u32,
     out: *mut HQScanSummaryC,
 ) -> i32 {
-    if out.is_null() || (len > 0 && data.is_null()) {
+    if out.is_null() || !valid_input(data, len) {
         return -1;
     }
     let bytes: &[u8] = if len == 0 {
@@ -184,19 +191,20 @@ pub unsafe extern "C" fn hq_scan_summary(
     } else {
         HQStreamAnalyzer::new(window_words as usize)
     };
-    let report = analyzer.scan_bytes(bytes);
-    let anomalies = report.anomalies();
-    let (first_off, first_len) = match anomalies.first() {
-        Some(seg) => (seg.start_byte as i64, seg.len() as i64),
-        None => (-1, 0),
+    let summary = analyzer.scan_summary_bytes(bytes);
+    let (Ok(segment_count), Ok(anomaly_count)) = (
+        u32::try_from(summary.segment_count),
+        u32::try_from(summary.anomaly_count),
+    ) else {
+        return -1;
     };
     unsafe {
         *out = HQScanSummaryC {
-            noise_ratio: report.noise_ratio(),
-            segment_count: report.segments.len() as u32,
-            anomaly_count: anomalies.len() as u32,
-            first_anomaly_offset: first_off,
-            first_anomaly_len: first_len,
+            noise_ratio: summary.noise_ratio,
+            segment_count,
+            anomaly_count,
+            first_anomaly_offset: summary.first_anomaly_offset.map_or(-1, |off| off as i64),
+            first_anomaly_len: summary.first_anomaly_len as i64,
         };
     }
     0
@@ -205,10 +213,10 @@ pub unsafe extern "C" fn hq_scan_summary(
 /// Auto-detects media format (`PNG`, `WebP`, `BMP`, `WAV`, `JPEG`) and runs spatial/PCM LSB
 /// steganalysis (RS + Chi-Square PoV) and trailing-payload inspection.
 ///
-/// Returns `0` on success, `-1` on invalid pointers.
+/// Returns 0 on success, -1 on null output, missing input or an unrepresentable length.
 ///
 /// # Safety
-/// - If `len > 0`, `data` must be valid for reads of `len` bytes.
+/// - For a non-null input and `0 < len <= isize::MAX`, the buffer must contain `len` readable bytes.
 /// - `out` must be a valid non-null pointer to [`HQMediaStegoC`].
 #[no_mangle]
 pub unsafe extern "C" fn hq_scan_media(
@@ -216,7 +224,7 @@ pub unsafe extern "C" fn hq_scan_media(
     len: usize,
     out: *mut HQMediaStegoC,
 ) -> i32 {
-    if out.is_null() || (len > 0 && data.is_null()) {
+    if out.is_null() || !valid_input(data, len) {
         return -1;
     }
     let bytes: &[u8] = if len == 0 {
@@ -254,10 +262,10 @@ pub unsafe extern "C" fn hq_scan_media(
 /// Computes the 64-bit Unicode SimHash of a UTF-8 byte buffer.
 ///
 /// # Safety
-/// If `len > 0`, `data` must be valid for reads of `len` bytes.
+/// For a non-null input and `0 < len <= isize::MAX`, the buffer must contain `len` readable bytes.
 #[no_mangle]
 pub unsafe extern "C" fn hq_simhash_utf8(data: *const u8, len: usize) -> u64 {
-    if len == 0 || data.is_null() {
+    if len == 0 || !valid_input(data, len) {
         return 0;
     }
     let bytes = unsafe { slice::from_raw_parts(data, len) };
@@ -281,48 +289,61 @@ pub fn encode_mih_token(block_idx: usize, sub16: u16) -> i32 {
 /// Splits `key` into 4 tagged 16-bit MIH tokens (`int4[4]`) for PostgreSQL GIN indexing.
 ///
 /// # Safety
-/// `out_4` must be valid for writes of 4 `i32` elements.
+/// A non-null `out_4` must be valid for writes of 4 `i32` elements.
 #[no_mangle]
 pub unsafe extern "C" fn hq_mih_tokens(key: u64, out_4: *mut i32) -> i32 {
     if out_4.is_null() {
         return -1;
     }
     let blocks = split_u64(key);
-    let out = unsafe { slice::from_raw_parts_mut(out_4, 4) };
     for (t, &sub) in blocks.iter().enumerate() {
-        out[t] = encode_mih_token(t, sub);
+        // SAFETY: split_u64 emits exactly four elements. The caller supplies
+        // four writable slots, which need not be initialized.
+        unsafe { out_4.add(t).write(encode_mih_token(t, sub)) };
     }
     0
 }
 
-/// Returns the exact number of tagged 16-bit MIH probe tokens needed for Hamming radius `max_k`
-/// (`<= 15`), or `0` if `max_k > 15` (exceeds `sub_k <= 3`, requiring a linear scan fallback).
+fn block_radii(max_k: u32, tight: bool) -> [Option<u32>; 4] {
+    if max_k / 4 > MAX_MIH_SUB_K {
+        [None; 4]
+    } else if tight {
+        std::array::from_fn(|t| tight_block_radius(max_k, t))
+    } else {
+        [Some(max_k / 4); 4]
+    }
+}
+
+fn probe_count(radii: [Option<u32>; 4]) -> usize {
+    radii
+        .into_iter()
+        .flatten()
+        .map(|r| [1, 17, 137, 697][r as usize])
+        .sum()
+}
+
+/// Legacy uniform probe count, or zero above radius 15.
 #[no_mangle]
 pub extern "C" fn hq_mih_probe_count(max_k: u32) -> usize {
-    let sub_k = max_k / 4;
-    if sub_k > MAX_MIH_SUB_K {
-        return 0;
-    }
-    let per_table = match sub_k {
-        0 => 1,
-        1 => 1 + 16,
-        2 => 1 + 16 + 120,
-        3 => 1 + 16 + 120 + 560,
-        _ => return 0,
-    };
-    4 * per_table
+    probe_count(block_radii(max_k, false))
+}
+
+/// Asymmetric probe count for [`hq_mih_probes_tight`], or zero above radius 15.
+#[no_mangle]
+pub extern "C" fn hq_mih_tight_probe_count(max_k: u32) -> usize {
+    probe_count(block_radii(max_k, true))
 }
 
 /// Generates all Pigeonhole-guaranteed MIH probe tokens for `(query, max_k)` into `out_buf`.
 ///
-/// Any indexed key `x` with `hamming(x, query) <= max_k` is mathematically guaranteed to share
+/// For `max_k <= 15`, any key `x` with `hamming(x, query) <= max_k` is guaranteed to share
 /// at least one token between `hq_mih_tokens(x)` and `hq_mih_probes(query, max_k)` (**0% FN**).
 ///
 /// Returns the number of tokens written, or `0` if `max_k > 15`, `out_buf` is null, or `cap`
 /// is smaller than [`hq_mih_probe_count`].
 ///
 /// # Safety
-/// `out_buf` must be valid for writes of `cap` `i32` elements.
+/// A non-null `out_buf` must be valid for writes of `cap` `i32` elements.
 #[no_mangle]
 pub unsafe extern "C" fn hq_mih_probes(
     query: u64,
@@ -330,53 +351,97 @@ pub unsafe extern "C" fn hq_mih_probes(
     out_buf: *mut i32,
     cap: usize,
 ) -> usize {
-    let needed = hq_mih_probe_count(max_k);
+    // SAFETY: forward the caller's writable buffer and capacity unchanged.
+    unsafe { write_probes(query, block_radii(max_k, false), out_buf, cap) }
+}
+
+/// Asymmetric MIH probes with the same recall guarantee as [`hq_mih_probes`].
+/// Returns zero for radius > 15, null output or insufficient capacity.
+///
+/// # Safety
+/// A non-null `out_buf` must be writable for `cap` elements.
+#[no_mangle]
+pub unsafe extern "C" fn hq_mih_probes_tight(
+    query: u64,
+    max_k: u32,
+    out_buf: *mut i32,
+    cap: usize,
+) -> usize {
+    // SAFETY: forward the caller's writable buffer and capacity unchanged.
+    unsafe { write_probes(query, block_radii(max_k, true), out_buf, cap) }
+}
+
+// Same buffer contract as the exported functions. Count and emit using
+// exactly the same radii and the original block / distance / bit order.
+unsafe fn write_probes(
+    query: u64,
+    radii: [Option<u32>; 4],
+    out_buf: *mut i32,
+    cap: usize,
+) -> usize {
+    let needed = probe_count(radii);
     if needed == 0 || out_buf.is_null() || cap < needed {
         return 0;
     }
-    let sub_k = max_k / 4;
-    let blocks = split_u64(query);
-    let out = unsafe { slice::from_raw_parts_mut(out_buf, needed) };
-    let mut pos = 0usize;
-
-    for (t, &base) in blocks.iter().enumerate() {
-        // Distance 0
-        out[pos] = encode_mih_token(t, base);
-        pos += 1;
-
-        // Distance 1 (16 keys)
-        if sub_k >= 1 {
-            for b0 in 0..16u32 {
-                out[pos] = encode_mih_token(t, base ^ (1u16 << b0));
+    let mut pos = 0;
+    for (t, base) in split_u64(query).into_iter().enumerate() {
+        if let Some(radius) = radii[t] {
+            visit_u16_ball(base, radius, |sub| {
+                // SAFETY: validate capacity before the first write. The same
+                // radii determine the count and traversal. Never read C storage.
+                assert!(pos < needed);
+                unsafe { out_buf.add(pos).write(encode_mih_token(t, sub)) };
                 pos += 1;
-            }
+            });
         }
+    }
+    pos
+}
 
-        // Distance 2 (120 keys)
-        if sub_k >= 2 {
-            for b0 in 0..16u32 {
-                let k0 = base ^ (1u16 << b0);
-                for b1 in (b0 + 1)..16u32 {
-                    out[pos] = encode_mih_token(t, k0 ^ (1u16 << b1));
-                    pos += 1;
-                }
-            }
-        }
+#[cfg(test)]
+mod output_tests {
+    use super::*;
+    use std::mem::MaybeUninit;
 
-        // Distance 3 (560 keys)
-        if sub_k >= 3 {
-            for b0 in 0..16u32 {
-                let k0 = base ^ (1u16 << b0);
-                for b1 in (b0 + 1)..16u32 {
-                    let k1 = k0 ^ (1u16 << b1);
-                    for b2 in (b1 + 1)..16u32 {
-                        out[pos] = encode_mih_token(t, k1 ^ (1u16 << b2));
-                        pos += 1;
-                    }
+    #[test]
+    fn uninitialized_c_outputs() {
+        let mut slots = [MaybeUninit::<i32>::uninit(); 70];
+        // SAFETY: 68 writable slots between initialized sentinels. Read only
+        // the returned prefix after success and initialized guards on failure.
+        unsafe {
+            slots[0].write(-1);
+            slots[5].write(-1);
+            assert_eq!(hq_mih_tokens(0, slots.as_mut_ptr().cast::<i32>().add(1)), 0);
+            assert_eq!(slots[4].assume_init(), 3 << 16);
+            assert_eq!(slots[5].assume_init(), -1);
+            assert_eq!(hq_mih_tokens(0, std::ptr::null_mut()), -1);
+            for tight in [false, true] {
+                let (count, emit) = if tight {
+                    (
+                        hq_mih_tight_probe_count(4),
+                        hq_mih_probes_tight
+                            as unsafe extern "C" fn(u64, u32, *mut i32, usize) -> usize,
+                    )
+                } else {
+                    (hq_mih_probe_count(4), hq_mih_probes as _)
+                };
+                slots[1].write(-1);
+                slots[count + 1].write(-1);
+                assert_eq!(
+                    emit(0, 4, slots.as_mut_ptr().cast::<i32>().add(1), count - 1),
+                    0
+                );
+                assert_eq!(slots[1].assume_init(), -1);
+                assert_eq!(
+                    emit(0, 4, slots.as_mut_ptr().cast::<i32>().add(1), 68),
+                    count
+                );
+                for x in &slots[1..=count] {
+                    assert!(x.assume_init() >= 0);
                 }
+                assert_eq!(slots[count + 1].assume_init(), -1);
+                assert_eq!(slots[0].assume_init(), -1);
             }
         }
     }
-
-    pos
 }

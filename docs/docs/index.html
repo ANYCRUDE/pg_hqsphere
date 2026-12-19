@@ -364,13 +364,17 @@
       .sidebar.open { display: block; }
       .card-grid { grid-template-columns: 1fr; }
     }
+    @media (max-width: 540px) {
+      :root { --header-h: 86px; }
+      .topbar-inner { flex-direction: column; justify-content: center; gap: 6px; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-group">
-        <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+        <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar" data-i18n="menu_label">Menu</button>
         <a class="brand" href="../">
           <span>pg_hqsphere</span>
           <span class="brand-sep">/</span>
@@ -451,28 +455,28 @@
       <section id="overview" class="doc-sec">
         <div class="kicker" data-i18n="k_start">Getting Started · Diátaxis Docs</div>
         <h1 data-i18n="ov_h1">pg_hqsphere &amp;&nbsp;HQ-Sphere Documentation</h1>
-        <p class="lead" data-i18n="ov_lead">Complete technical reference for&nbsp;the&nbsp;native PostgreSQL&nbsp;14–18 extension (exact 0%&nbsp;False-Negative Hamming GIN indexing, 56-byte binary fingerprinting, and&nbsp;media steganalysis) and&nbsp;the&nbsp;standalone 5-crate Rust/C HQ-Sphere ecosystem.</p>
+        <p class="lead" data-i18n="ov_lead">Build and&nbsp;use the&nbsp;PostgreSQL 14–18 extension, the&nbsp;Rust workspace and&nbsp;the&nbsp;hqs CLI. These examples describe the&nbsp;current source. The&nbsp;Git tag v0.2.0 predates the&nbsp;updates.</p>
 
         <div class="card-grid">
           <div class="card">
             <div class="card-k">PostgreSQL 14–18 · PGXS</div>
             <h4 data-i18n="ov_c1_t">pg_hqsphere Extension</h4>
-            <p data-i18n="ov_c1_p">Custom GIN operator class (hq_mih_gin_ops &amp;?) with exact selectivity estimation across&nbsp;k&nbsp;=&nbsp;0..11, 56-byte HQS1 fingerprints, O(1) entropy X-Ray, and&nbsp;6-format media stego triage in&nbsp;SQL.</p>
+            <p data-i18n="ov_c1_p">Find stored 64-bit hashes by&nbsp;Hamming radius. Use hq_mih_gin_ops to&nbsp;filter candidates and&nbsp;hq_hamming for&nbsp;the&nbsp;final check.</p>
           </div>
           <div class="card">
-            <div class="card-k">Zero-Daemon CLI · 5-Crate Core</div>
+            <div class="card-k">CLI · Rust</div>
             <h4 data-i18n="ov_c2_t">hqs CLI &amp;&nbsp;Portable Artifacts</h4>
-            <p data-i18n="ov_c2_p">7.07&nbsp;GB/s parallel fingerprinting, CRC32-verified .hqsnap directory snapshots, SARIF 2.1.0 security audits, algebraic XOR/reorder diffing, and&nbsp;96&nbsp;B/window .hqlog stream flight recorder.</p>
+            <p data-i18n="ov_c2_p">Compare structural fingerprints, write snapshots, read telemetry and&nbsp;export JSONL, SQL or&nbsp;SARIF reports.</p>
           </div>
           <div class="card">
-            <div class="card-k">GitHub Action · 4s CI</div>
-            <h4 data-i18n="ov_c3_t">ANYCRUDE/hqs-audit-action@v1</h4>
-            <p data-i18n="ov_c3_p">SHA-256 verified PR security gate that uploads SARIF 2.1.0 to&nbsp;GitHub Security, archives .hqsnap build snapshots, and&nbsp;fails on&nbsp;newly injected stego/EOF payloads.</p>
+            <div class="card-k">GitHub Action · SARIF</div>
+            <h4 data-i18n="ov_c3_t">ANYCRUDE/hqs-audit-action</h4>
+            <p data-i18n="ov_c3_p">Checks a&nbsp;release archive against SHA-256 and&nbsp;audits a&nbsp;snapshot. Uploading reports requires a&nbsp;separate step.</p>
           </div>
           <div class="card">
             <div class="card-k">Zero-Backend Web App</div>
             <h4 data-i18n="ov_c4_t">HQ-Inspector</h4>
-            <p data-i18n="ov_c4_p">100% browser-local viewer for&nbsp;.hqsnap audits, v1&nbsp;→ v2 algebraic diffs, and&nbsp;.hqlog entropy timelines (pure-JS DataView + IEEE CRC32, live demos included).</p>
+            <p data-i18n="ov_c4_p">Read .hqsnap and .hqlog locally in&nbsp;a&nbsp;browser. Compare snapshots and&nbsp;review skipped entries and&nbsp;partial records.</p>
           </div>
         </div>
       </section>
@@ -494,27 +498,27 @@
             <tbody>
               <tr id="term-k">
                 <td class="mono">k (radius)</td>
-                <td data-i18n="gl_k">How many bits out&nbsp;of&nbsp;64 may differ between two&nbsp;hashes and&nbsp;still count as&nbsp;a&nbsp;match:&nbsp;k&nbsp;=&nbsp;0 (exact copy),&nbsp;k&nbsp;=&nbsp;3 (resize / re-save),&nbsp;k&nbsp;=&nbsp;7 (heavy social compression, watermark, or&nbsp;lightly edited text),&nbsp;k&nbsp;=&nbsp;0..11 (fast &amp;? GIN zone),&nbsp;k&nbsp;&gt;=&nbsp;12 (use direct hq_hamming &lt;= k).</td>
+                <td data-i18n="gl_k">Maximum number of&nbsp;differing bits in&nbsp;a&nbsp;64-bit key. Use 0–64 for&nbsp;hq_hamming and&nbsp;0–15 for&nbsp;hq_mih_probes. A&nbsp;zero distance means equal keys.</td>
               </tr>
               <tr id="term-op">
                 <td class="mono">&amp;? (GIN sieve)</td>
-                <td data-i18n="gl_op">Fast GIN candidate filter that skips ~99.9% of&nbsp;the&nbsp;table with 0%&nbsp;False Negatives. It&nbsp;returns a&nbsp;lossless candidate superset, so&nbsp;always pair it&nbsp;with exact hq_hamming(hash, q) &lt;= k to&nbsp;drop out-of-radius rows.</td>
+                <td data-i18n="gl_op">An&nbsp;overlap test on&nbsp;tagged token arrays. Add the&nbsp;exact distance predicate to&nbsp;remove extra candidates.</td>
               </tr>
               <tr id="term-hqs1">
                 <td class="mono">HQS1 (56 B)</td>
-                <td data-i18n="gl_hqs1">Fixed 56-byte mathematical fingerprint of&nbsp;any binary file: 9&nbsp;spherical harmonic coefficients (byte-structure spectrum) + 4D unit quaternion (order of&nbsp;8-byte blocks).</td>
+                <td data-i18n="gl_hqs1">A&nbsp;structural descriptor with&nbsp;nine coefficients and&nbsp;a&nbsp;quaternion. Different files can share a&nbsp;descriptor.</td>
               </tr>
               <tr id="term-dinv">
                 <td class="mono">d_inv &amp; Δθ</td>
-                <td data-i18n="gl_dinv">Two&nbsp;complementary distances between HQS1 fingerprints: d_inv stays near 0&nbsp;even if&nbsp;a&nbsp;file was XOR-inverted or&nbsp;its blocks were shuffled; Δθ (delta_theta, 0°..180°) spikes when blocks are swapped while ignoring zero-padding.</td>
+                <td data-i18n="gl_dinv">d_inv compares band energies. The&nbsp;angle Δθ measures quaternion divergence and&nbsp;can reflect word order. Both use floating-point arithmetic.</td>
               </tr>
               <tr id="term-stego">
                 <td class="mono">LSB / RS / EOF</td>
-                <td data-i18n="gl_stego">LSB&nbsp;=&nbsp;hiding secret bits in&nbsp;the&nbsp;least-significant bits of&nbsp;pixels or&nbsp;PCM audio; RS&nbsp;=&nbsp;statistical estimate of&nbsp;hidden LSB density (default alarm&nbsp;&gt;=&nbsp;12%); EOF&nbsp;=&nbsp;extra bytes appended after the&nbsp;official end of&nbsp;a&nbsp;PNG, WebP, BMP, WAV, or&nbsp;JPEG file.</td>
+                <td data-i18n="gl_stego">LSB is the&nbsp;least significant bit. RS estimates changes in&nbsp;these bits. A&nbsp;trailer contains bytes beyond the&nbsp;recognized end of&nbsp;a&nbsp;container.</td>
               </tr>
               <tr id="term-art">
                 <td class="mono">.hqsnap / .hqlog</td>
-                <td data-i18n="gl_art">Portable CRC32-verified binary artifacts without raw file content: .hqsnap is&nbsp;a&nbsp;compact folder integrity &amp;&nbsp;stego snapshot (~100&nbsp;B/file); .hqlog is&nbsp;a&nbsp;crash-safe 96&nbsp;B/window stream telemetry flight recorder. Both open locally in&nbsp;HQ-Inspector.</td>
+                <td data-i18n="gl_art">Folder snapshots and&nbsp;stream logs store structural metadata. CRC32 helps identify accidental corruption. Check file integrity separately.</td>
               </tr>
             </tbody>
           </table>
@@ -523,76 +527,64 @@
 
       <!-- 2. INSTALLATION -->
       <section id="install" class="doc-sec">
-        <div class="kicker" data-i18n="k_install">Quickstart · 60 Seconds</div>
+        <div class="kicker" data-i18n="k_install">Quickstart · From source</div>
         <h2 data-i18n="in_h2">Installation &amp;&nbsp;Verification</h2>
-        <p data-i18n="in_p">Choose Docker for&nbsp;an&nbsp;instant PostgreSQL&nbsp;16 sandbox, native PGXS for&nbsp;existing PostgreSQL&nbsp;14–18 servers (Linux / macOS), or&nbsp;the&nbsp;prebuilt Linux CLI binary.</p>
+        <p data-i18n="in_p">Use the&nbsp;repository root. Choose a&nbsp;network-isolated PostgreSQL 16 demo or&nbsp;install the&nbsp;extension through PGXS. Run each SQL block in&nbsp;a&nbsp;fresh session in&nbsp;a&nbsp;test database. The&nbsp;CLI builds independently.</p>
 
         <h3 data-i18n="in_h3_docker">Option A&nbsp;— Docker (PostgreSQL&nbsp;16 preinstalled)</h3>
         <div class="code-box">
           <div class="code-bar"><span>shell</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>git clone https://github.com/ANYCRUDE/pg_hqsphere.git
-cd pg_hqsphere
-docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:pg16 .
-docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16</pre>
+          <pre>docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:pg16 .
+docker run --rm --detach --network none -e POSTGRES_HOST_AUTH_METHOD=trust --name hqs-demo pg_hqsphere:pg16
+# Once the server is ready, start a session in the container.
+docker exec -it hqs-demo psql -U postgres -d postgres
+# After leaving psql, stop this demo only.
+docker stop hqs-demo</pre>
         </div>
 
         <h3 data-i18n="in_h3_pgxs">Option B&nbsp;— Native PGXS Build (PostgreSQL&nbsp;14–18)</h3>
-        <p data-i18n="in_pgxs_p">Requires Rust toolchain (1.85+), C compiler, and&nbsp;PostgreSQL development headers (pg_config in&nbsp;PATH). Building only -p hq-ffi compiles a&nbsp;lean 2.0&nbsp;MB pg_hqsphere.so&nbsp;with zero CLI dependencies.</p>
+        <p data-i18n="in_pgxs_p">Use Rust 1.88+, a&nbsp;C compiler and&nbsp;the&nbsp;target server’s pg_config and&nbsp;development headers. Installation writes to&nbsp;that server’s extension directory. For&nbsp;existing installations follow the&nbsp;upgrade notes in&nbsp;pg_hqsphere/README.md.</p>
         <div class="code-box">
           <div class="code-bar"><span>shell</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>cargo build --release -p hq-ffi
-make -C pg_hqsphere
-sudo make -C pg_hqsphere install
-
-# Verify 0% False Negatives &amp; live GIN plans:
-psql -d postgres -v ON_ERROR_STOP=1 -f pg_hqsphere/sql/test_pg_hqsphere.sql</pre>
+          <pre>pg_config --version
+cargo build --locked --release -p hq-ffi
+make -C pg_hqsphere PG_CONFIG="$(command -v pg_config)" PG_CFLAGS=-Werror
+make -C pg_hqsphere PG_CONFIG="$(command -v pg_config)" install</pre>
         </div>
 
-        <h3 data-i18n="in_h3_cli">Option C&nbsp;— Standalone hqs CLI (Linux Prebuilt or&nbsp;Cargo)</h3>
+        <h3 data-i18n="in_h3_cli">Option C&nbsp;— Build the&nbsp;CLI with&nbsp;Cargo</h3>
         <div class="code-box">
           <div class="code-bar"><span>shell</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre># Prebuilt Linux x86_64 binary (v0.2.0):
-curl -fsSL https://github.com/ANYCRUDE/pg_hqsphere/releases/download/v0.2.0/hqs-linux-x86_64.tar.gz | tar -xz
-./hqs --version
-
-# Or compile natively with CPU SIMD/POPCNT tuning (macOS / Linux):
-RUSTFLAGS="-C target-cpu=native" cargo build --release -p hqs-cli</pre>
+          <pre>cargo build --locked --release -p hqs-cli
+./target/release/hqs --version
+./target/release/hqs --help</pre>
         </div>
       </section>
 
       <!-- 3. GUIDE: PHASH -->
       <section id="guide-phash" class="doc-sec">
         <div class="kicker" data-i18n="k_guide">How-To Guide · Media Deduplication</div>
-        <h2 data-i18n="gp_h2">Exact pHash / dHash Deduplication in&nbsp;PostgreSQL</h2>
-        <p data-i18n="gp_p">If&nbsp;your application already computes 64-bit perceptual hashes (pHash, dHash, or&nbsp;aHash) stored as&nbsp;bigint, index them transactionally with hq_mih_gin_ops and&nbsp;query all&nbsp;neighbors within&nbsp;k bit flips inside normal ACID transactions.</p>
+        <h2 data-i18n="gp_h2">Radius search over pHash and&nbsp;dHash</h2>
+        <p data-i18n="gp_p">Store keys as&nbsp;bigint. This small example shows exact filtering by&nbsp;tenant and&nbsp;distance. On&nbsp;real data compare plans with&nbsp;EXPLAIN (ANALYZE, BUFFERS).</p>
 
         <div class="code-box">
           <div class="code-bar"><span>sql</span><button class="copy-btn" type="button">Copy</button></div>
           <pre>CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+CREATE TEMP TABLE media_hashes (id integer PRIMARY KEY, tenant_id int, hash bigint NOT NULL);
+INSERT INTO media_hashes VALUES (1, 42, 0), (2, 42, 1), (3, 42, 3), (4, 11, 0);
+CREATE INDEX media_mih ON media_hashes USING gin (hq_mih_tokens(hash) hq_mih_gin_ops);
 
-CREATE TABLE media_hashes (
-    id        bigserial PRIMARY KEY,
-    tenant_id int NOT NULL,
-    hash      bigint NOT NULL
-);
-
--- Transactional 4x16-bit tagged GIN index (supports MVCC, WAL, VACUUM)
-CREATE INDEX idx_media_mih
-    ON media_hashes USING gin (hq_mih_tokens(hash) hq_mih_gin_ops);
-
--- Exact 0% FN radius search (k = 0..11) combined with relational filters
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, hq_hamming(hash, 1234567890123456789::bigint) AS dist
+SELECT id, hq_hamming(hash, 0) AS dist
 FROM media_hashes
 WHERE tenant_id = 42
-  AND hq_mih_tokens(hash) &amp;? hq_mih_probes(1234567890123456789::bigint, 7)
-  AND hq_hamming(hash, 1234567890123456789::bigint) &lt;= 7
-ORDER BY dist;</pre>
+  AND hq_mih_tokens(hash) &amp;? hq_mih_probes(0, 1)
+  AND hq_hamming(hash, 0) &lt;= 1
+ORDER BY dist, id;</pre>
         </div>
 
         <div class="callout warn">
-          <div class="callout-title" data-i18n="gp_warn_t">Critical Rule: Always pair &amp;? with hq_hamming &lt;= k, and&nbsp;use &amp;? only for&nbsp;k&nbsp;=&nbsp;0..11</div>
-          <div data-i18n="gp_warn_p">The&nbsp;GIN predicate hq_mih_tokens(hash) &amp;? hq_mih_probes(q, k) generates a&nbsp;100% lossless candidate superset; hq_hamming(hash, q) &lt;= k removes out-of-radius candidates. At&nbsp;k&nbsp;&gt;=&nbsp;12 (2,788&nbsp;probes), omit &amp;? and&nbsp;query directly with WHERE hq_hamming(hash, q) &lt;= k.</div>
+          <div class="callout-title" data-i18n="gp_warn_t">Keep the&nbsp;exact distance check</div>
+          <div data-i18n="gp_warn_p">Both probe functions support k = 0..15. Keep the&nbsp;exact filter. Compare direct distance and&nbsp;GIN at&nbsp;8–11. Try direct distance first at&nbsp;12–15 and&nbsp;omit probes above 15. Measure generic and&nbsp;custom plans separately.</div>
         </div>
       </section>
 
@@ -600,26 +592,26 @@ ORDER BY dist;</pre>
       <section id="guide-simhash" class="doc-sec">
         <div class="kicker" data-i18n="k_guide_txt">How-To Guide · Text &amp;&nbsp;Anti-Spam</div>
         <h2 data-i18n="gs_h2">Near-Duplicate Text &amp;&nbsp;Anti-Spam with Unicode SimHash</h2>
-        <p data-i18n="gs_p">Compute 64-bit Unicode-aware SimHash signatures directly inside PostgreSQL on&nbsp;INSERT/UPDATE (or&nbsp;as&nbsp;a&nbsp;GENERATED ALWAYS STORED column) to&nbsp;catch duplicate listings, phishing templates, or&nbsp;spam campaigns without Elasticsearch.</p>
+        <p data-i18n="gs_p">A&nbsp;generated column stores the&nbsp;hash at&nbsp;write time. Extension 0.2.0 converts server text to&nbsp;UTF-8. After upgrading from 0.1.0 in&nbsp;non-UTF-8 databases, recompute persisted hashes and&nbsp;rebuild dependent expression indexes. Check invalid SQL_ASCII input.</p>
 
         <div class="code-box">
           <div class="code-bar"><span>sql</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>CREATE TABLE listings (
+          <pre>CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+CREATE TEMP TABLE listings (
     id    bigserial PRIMARY KEY,
     body  text NOT NULL,
     shash bigint GENERATED ALWAYS AS (hq_simhash(body)) STORED
 );
-
+INSERT INTO listings (body) VALUES ('sample listing'), ('other text');
 CREATE INDEX idx_listings_mih
     ON listings USING gin (hq_mih_tokens(shash) hq_mih_gin_ops);
 
--- Find all near-duplicate listings within 6 bits of a newly posted text
-WITH q AS (SELECT hq_simhash('Selling MacBook Pro 16 M1 Pro 32GB barely used') AS h)
+WITH q AS (SELECT hq_simhash('sample listing') AS h)
 SELECT l.id, hq_hamming(l.shash, q.h) AS dist
 FROM listings l, q
 WHERE hq_mih_tokens(l.shash) &amp;? hq_mih_probes(q.h, 6)
   AND hq_hamming(l.shash, q.h) &lt;= 6
-ORDER BY dist;</pre>
+ORDER BY dist, id;</pre>
         </div>
       </section>
 
@@ -627,25 +619,20 @@ ORDER BY dist;</pre>
       <section id="guide-stego" class="doc-sec">
         <div class="kicker" data-i18n="k_guide_sec">How-To Guide · Upload Security &amp;&nbsp;DLP</div>
         <h2 data-i18n="gt_h2">Auditing Blobs &amp;&nbsp;Media Uploads in&nbsp;SQL</h2>
-        <p data-i18n="gt_p">Combine hq_scan(bytea) for&nbsp;raw binary/firmware streams (400&nbsp;MB/s, O(1) RAM, zero false alarms across 13+ UTF-8/UTF-16 scripts) with hq_scan_media(bytea) for&nbsp;PNG, WebP (VP8L/VP8), BMP, WAV PCM audio, and&nbsp;JPEG files.</p>
+        <p data-i18n="gt_p">hq_scan reports the&nbsp;share of&nbsp;noisy segments and&nbsp;anomaly counts. hq_scan_media inspects supported containers. The&nbsp;example JPEG has a&nbsp;two-byte trailer. Statistical signals need independent review.</p>
 
         <div class="code-box">
           <div class="code-bar"><span>sql</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>-- 1. Media stego &amp; EOF trailer triage (auto-detects format by magic bytes)
-SELECT id, m.format, m.width, m.height, m.trailing_bytes,
-       round((m.rs_payload_est * 100)::numeric, 2) AS rs_pct,
-       m.lsb_suspicious
-FROM media_uploads, LATERAL hq_scan_media(payload) AS m
-WHERE m.lsb_suspicious OR m.trailing_bytes &gt;= 16;
+          <pre>CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+WITH files(id, payload) AS (
+  VALUES (1, decode('ffd8ffd9aabb', 'hex'))
+)
+SELECT id, m.format, m.trailing_bytes
+FROM files,
+     LATERAL hq_scan_media(payload) AS m
+WHERE m.trailing_bytes &gt; 0;
 
--- Need a stricter sensitivity gate below the default 12% LSB alarm?
-SELECT id FROM media_uploads
-WHERE (hq_scan_media(payload)).rs_payload_est &gt; 0.08;
-
--- 2. Detect hidden plaintext/code inside encrypted or compressed blobs
-SELECT id, s.noise_ratio, s.anomaly_count, s.first_anomaly_offset
-FROM blob_uploads, LATERAL hq_scan(payload) AS s
-WHERE s.anomaly_count &gt; 0;</pre>
+SELECT * FROM hq_scan(convert_to('example', 'UTF8'));</pre>
         </div>
       </section>
 
@@ -653,30 +640,49 @@ WHERE s.anomaly_count &gt; 0;</pre>
       <section id="guide-ci" class="doc-sec">
         <div class="kicker" data-i18n="k_guide_ci">How-To Guide · DevSecOps &amp;&nbsp;Telemetry</div>
         <h2 data-i18n="gc_h2">CI PR Gate, .hqsnap Snapshots &amp;&nbsp;.hqlog Telemetry</h2>
-        <p data-i18n="gc_p">Add a&nbsp;4-second supply-chain gate to&nbsp;GitHub Pull Requests, track folder drift with algebraic XOR/reorder diffing, or&nbsp;monitor live byte streams into compact 96&nbsp;B/window .hqlog files you can inspect locally in&nbsp;HQ-Inspector.</p>
+        <p data-i18n="gc_p">The&nbsp;job below assumes a&nbsp;checkout of&nbsp;hqs-audit-action. For&nbsp;another repository replace ./ with&nbsp;the&nbsp;reviewed action revision. The&nbsp;example pins an&nbsp;older CLI tag. Keep reports outside the&nbsp;scanned directory. The&nbsp;action writes files locally. Review coverage and&nbsp;metadata before publishing them.</p>
 
         <div class="code-box">
           <div class="code-bar"><span>yaml · .github/workflows/hqs-audit.yml</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>- name: HQ-Sphere Supply-Chain &amp; Stego Audit
-  uses: ANYCRUDE/hqs-audit-action@v1
-  with:
-    target: .
-    strict: 'true'
-    upload-sarif: 'true'
-    snapshot-out: release.hqsnap</pre>
+          <pre>name: HQ-Sphere audit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        uses: ./
+        with:
+          path: "."
+          strict: "true"
+          version: "v0.2.0"
+          sarif-file: "${{ runner.temp }}/hqs.sarif"
+          snapshot-file: "${{ runner.temp }}/current.hqsnap"</pre>
         </div>
 
         <div class="code-box">
-          <div class="code-bar"><span>shell · Local CLI workflow + PostgreSQL export</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre># 1. Snapshot a folder &amp; diff against a previous release
-hqs snapshot ./dist --out v2.hqsnap
-hqs diff v1.hqsnap v2.hqsnap --strict
-
-# 2. Record a live stream / backup pipe into append-only .hqlog (96 B/window)
-cat backup.stream | hqs watch --out traffic.hqlog --chunk-kb 64 --alerts-only --strict
-
-# 3. Export any .hqsnap or .hqlog directly into PostgreSQL (pg_hqsphere)
-hqs export v2.hqsnap --format sql | psql -d postgres</pre>
+          <div class="code-bar"><span>shell · CLI → PostgreSQL</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre>cargo build --locked --release -p hqs-cli -p hq-ffi
+hqs=./target/release/hqs
+demo=$(mktemp -d)
+mkdir "$demo/files"
+printf 'quaternion projection\n' &gt; "$demo/files/notes.txt"
+"$hqs" fingerprint "$demo/files/notes.txt"
+"$hqs" scan --summary "$demo/files/notes.txt"
+"$hqs" index "$demo/files" --out "$demo/code.hqs"
+"$hqs" search "$demo/code.hqs" "quaternion projection" --max-k 0
+"$hqs" snapshot "$demo/files" --out "$demo/one.hqsnap" --json
+"$hqs" audit "$demo/one.hqsnap" --sarif --strict &gt; "$demo/audit.sarif"
+printf 'second line\n' &gt;&gt; "$demo/files/notes.txt"
+"$hqs" snapshot "$demo/files" --out "$demo/two.hqsnap"
+"$hqs" diff "$demo/one.hqsnap" "$demo/two.hqsnap" --json --strict
+"$hqs" watch "$demo/files/notes.txt" --out "$demo/input.hqlog" --jsonl
+"$hqs" export "$demo/one.hqsnap" --format sql &gt; "$demo/snapshot.sql"
+"$hqs" export "$demo/input.hqlog" --format jsonl &gt; "$demo/log.jsonl"
+printf '%s\n' "$demo"</pre>
         </div>
       </section>
 
@@ -700,12 +706,12 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr id="fn-hq_simhash">
                 <td class="mono">hq_simhash(input text)</td>
                 <td class="mono">bigint</td>
-                <td data-i18n="sql_simhash">64-bit Unicode-aware SimHash (FNV-1a) for&nbsp;near-duplicate text indexing.</td>
+                <td data-i18n="sql_simhash">64-bit SimHash of&nbsp;UTF-8 text. Different texts can collide.</td>
               </tr>
               <tr id="fn-hq_hamming">
                 <td class="mono">hq_hamming(a bigint, b bigint)</td>
                 <td class="mono">integer</td>
-                <td data-i18n="sql_hamming">Exact hardware POPCNT(a # b) Hamming distance in&nbsp;[0, 64].</td>
+                <td data-i18n="sql_hamming">Number of&nbsp;differing bits in&nbsp;two keys, from 0 to&nbsp;64.</td>
               </tr>
               <tr id="fn-hq_mih_tokens">
                 <td class="mono">hq_mih_tokens(hash bigint)</td>
@@ -715,12 +721,17 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr id="fn-hq_mih_probes">
                 <td class="mono">hq_mih_probes(query bigint, max_k integer)</td>
                 <td class="mono">integer[]</td>
-                <td data-i18n="sql_probes">Generates Pigeonhole-guaranteed probe tokens for&nbsp;max_k in&nbsp;0..15 (4 / 68 / 548 / 2,788&nbsp;probes).</td>
+                <td data-i18n="sql_probes">Original function, k = 0..15. Each group of&nbsp;four radii uses 4, 68, 548 or&nbsp;2788 probes. Array order is unchanged.</td>
+              </tr>
+              <tr id="fn-hq_mih_probes_tight">
+                <td class="mono">hq_mih_probes_tight(query bigint, max_k integer)</td>
+                <td class="mono">integer[]</td>
+                <td data-i18n="sql_tight">Added in&nbsp;0.2.1. Probe counts for&nbsp;k = 0..15 in&nbsp;order are 1, 2, 3, 4, 20, 36, 52, 68, 188, 308, 428, 548, 1108, 1668, 2228, 2788. Recheck with&nbsp;hq_hamming.</td>
               </tr>
               <tr id="fn-op-overlap">
                 <td class="mono">integer[] &amp;? integer[]</td>
                 <td class="mono">boolean</td>
-                <td data-i18n="sql_op">Custom GIN overlap operator backed by&nbsp;analytical RESTRICT estimator 1 - (1 - 1/65536)^M. Use for&nbsp;k&nbsp;=&nbsp;0..11.</td>
+                <td data-i18n="sql_op">GIN candidate predicate. Fixed radii use distinct tokens per block. An&nbsp;unknown radius uses the&nbsp;native array overlap estimate.</td>
               </tr>
               <tr id="fn-opclass">
                 <td class="mono">hq_mih_gin_ops</td>
@@ -745,7 +756,7 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr id="fn-hq_fingerprint">
                 <td class="mono">hq_fingerprint(data bytea, parallel boolean DEFAULT false)</td>
                 <td class="mono">bytea (56 B)</td>
-                <td data-i18n="sql_fp">Computes fixed 56-byte HQS1 fingerprint (9&nbsp;spherical harmonics + 4D unit quaternion). Use parallel=true for&nbsp;&gt;=&nbsp;1&nbsp;MiB.</td>
+                <td data-i18n="sql_fp">HQS1 from bytes. The&nbsp;scalar path is the&nbsp;reference. Parallel reductions may round differently.</td>
               </tr>
               <tr id="fn-hq_d_full">
                 <td class="mono">hq_d_full(a bytea, b bytea)</td>
@@ -755,12 +766,12 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr id="fn-hq_d_inv">
                 <td class="mono">hq_d_inv(a bytea, b bytea)</td>
                 <td class="mono">real</td>
-                <td data-i18n="sql_dinv">XOR-0xFF and&nbsp;block-permutation invariant L2 distance across band energies (E0, E1, E2).</td>
+                <td data-i18n="sql_dinv">L2 distance between band energies. A&nbsp;full bitwise complement of&nbsp;a&nbsp;whole number of&nbsp;8-byte words preserves energies within rounding. Partial words are padded with&nbsp;zeros after inversion.</td>
               </tr>
               <tr id="fn-hq_delta_theta">
                 <td class="mono">hq_delta_theta(a bytea, b bytea)</td>
                 <td class="mono">real</td>
-                <td data-i18n="sql_dtheta">Quaternion angular divergence in&nbsp;degrees [0, 180] capturing block-order mutations; invariant to&nbsp;zero-padding.</td>
+                <td data-i18n="sql_dtheta">Quaternion angle in&nbsp;degrees from 0 to&nbsp;180. A&nbsp;zero angle does not establish equal bytes or&nbsp;equal word order.</td>
               </tr>
               <tr id="fn-hq_energies">
                 <td class="mono">hq_energies(fp bytea)</td>
@@ -785,12 +796,12 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr id="fn-hq_scan">
                 <td class="mono">hq_scan(data bytea, window_words int DEFAULT 32)</td>
                 <td class="mono">record(noise_ratio, segment_count, anomaly_count, first_anomaly_offset, first_anomaly_len)</td>
-                <td data-i18n="sql_scan">O(1)-RAM dipole-gated streaming X-Ray. Zero false alarms on&nbsp;13+ UTF-8/UTF-16 scripts; detects 256&nbsp;B embedded payloads inside encrypted blobs.</td>
+                <td data-i18n="sql_scan">Summary with&nbsp;bounded additional memory at&nbsp;fixed window size. The&nbsp;input bytea still occupies memory. Noise ratio weights segment lengths, counting overlaps.</td>
               </tr>
               <tr id="fn-hq_scan_media">
                 <td class="mono">hq_scan_media(data bytea)</td>
                 <td class="mono">record(format, width, height, trailing_bytes, lsb_applicable, is_flat_synthetic, chi2_seq_prob, rs_payload_est, lsb_suspicious)</td>
-                <td data-i18n="sql_media">Auto-detects PNG, WebP (VP8L/VP8), BMP, WAV PCM, and&nbsp;JPEG (16&nbsp;MP OOM cap). Runs RS + Chi-Square PoV LSB analysis and&nbsp;EOF trailer check.</td>
+                <td data-i18n="sql_media">Container checks for&nbsp;PNG, WebP, BMP, WAV and&nbsp;JPEG. Read lsb_applicable before the&nbsp;statistical fields. Decoding has format-specific limits.</td>
               </tr>
             </tbody>
           </table>
@@ -799,9 +810,9 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
 
       <!-- 8. REFERENCE: CLI -->
       <section id="ref-cli" class="doc-sec">
-        <div class="kicker" data-i18n="k_ref_cli">Reference · hqs Binary (v0.2.0)</div>
+        <div class="kicker" data-i18n="k_ref_cli">Reference · hqs from source</div>
         <h2 data-i18n="rc_h2">hqs CLI Commands &amp;&nbsp;Exit Codes</h2>
-        <p data-i18n="rc_p">Single zero-daemon static binary (~3.6&nbsp;MB). Global flag --parallel enables multi-threaded rayon processing (512&nbsp;KiB chunks) for&nbsp;fingerprint and&nbsp;compare.</p>
+        <p data-i18n="rc_p">Use hqs COMMAND --help for&nbsp;flags. The&nbsp;global --parallel flag affects fingerprint and&nbsp;compare. For&nbsp;reproducible comparisons keep the&nbsp;build and&nbsp;execution mode fixed.</p>
 
         <div class="tbl-wrap">
           <table>
@@ -815,28 +826,28 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
             <tbody>
               <tr>
                 <td class="mono">hqs snapshot &lt;dir&gt;</td>
-                <td class="mono">--out &lt;file&gt;, --json</td>
-                <td data-i18n="cli_snap">Build CRC32-verified .hqsnap integrity &amp;&nbsp;stego snapshot in&nbsp;parallel.</td>
+                <td class="mono">--out &lt;file&gt;, --json, --legacy</td>
+                <td data-i18n="cli_snap">Write HQSNAP02 with SHA-256 or use --legacy for HQSNAP01. JSON reports files_total, files_scanned, files_skipped and complete. The default limit is 64 MiB. Excluded paths are outside the counts.</td>
               </tr>
               <tr>
                 <td class="mono">hqs audit &lt;dir|.hqsnap&gt;</td>
                 <td class="mono">--json, --sarif, --strict</td>
-                <td data-i18n="cli_audit">Audit folder or&nbsp;saved snapshot for&nbsp;LSB stego, EOF trailers, and&nbsp;embedded anomalies (SARIF 2.1.0 ready).</td>
+                <td data-i18n="cli_audit">Review a&nbsp;directory or&nbsp;a&nbsp;snapshot. A&nbsp;size skip alone does not trigger strict mode. Check coverage as&nbsp;well as&nbsp;findings.</td>
               </tr>
               <tr>
                 <td class="mono">hqs diff &lt;old&gt; &lt;new&gt;</td>
                 <td class="mono">--json, --strict</td>
-                <td data-i18n="cli_diff">Algebraic structural diff between two&nbsp;.hqsnap files (XOR_OBF, REORDER, NEW_ALERT).</td>
+                <td data-i18n="cli_diff">Check integrity_mode. Only sha256 verifies matches by digest. Structural matches can include changed files. XOR_OBF and REORDER are hypotheses.</td>
               </tr>
               <tr>
                 <td class="mono">hqs export &lt;file&gt;</td>
-                <td class="mono">--format jsonl|sql, --table &lt;name&gt;</td>
-                <td data-i18n="cli_export">Auto-detects .hqsnap or&nbsp;.hqlog and&nbsp;emits JSONL or&nbsp;ready-to-run PostgreSQL SQL.</td>
+                <td class="mono">--format jsonl|sql|sql-sha256, --table &lt;name&gt;</td>
+                <td data-i18n="cli_export">JSONL keeps media_flags and available digests. sql preserves the old columns. sql-sha256 adds a nullable content_sha256 column for snapshots. Import only trusted SQL.</td>
               </tr>
               <tr>
                 <td class="mono">hqs watch [input]</td>
                 <td class="mono">--out &lt;.hqlog&gt;, --chunk-kb 64, --source, --jsonl, --alerts-only, --strict</td>
-                <td data-i18n="cli_watch">Stream-monitor stdin/pipe/file for&nbsp;encryption bursts, shifts &amp;&nbsp;embedded anomalies (96&nbsp;B/window).</td>
+                <td data-i18n="cli_watch">Append to&nbsp;a&nbsp;separate regular file. Use one writer. New Unix logs request mode 0600. The&nbsp;chunk size is in&nbsp;KiB.</td>
               </tr>
               <tr>
                 <td class="mono">hqs fingerprint &lt;file&gt;</td>
@@ -846,17 +857,17 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               <tr>
                 <td class="mono">hqs compare &lt;a&gt; &lt;b&gt;</td>
                 <td class="mono">--parallel</td>
-                <td data-i18n="cli_cmp">Compute d_full, XOR-invariant d_inv, and&nbsp;block-order angle delta_theta.</td>
+                <td data-i18n="cli_cmp">Compare harmonic coefficients, band energies and&nbsp;quaternion angle.</td>
               </tr>
               <tr>
                 <td class="mono">hqs scan &lt;file&gt;</td>
-                <td class="mono">--window 32, --media</td>
-                <td data-i18n="cli_scan">Segment binary into entropy/text classes; --media adds 6-format LSB + EOF stego scan.</td>
+                <td class="mono">--window 32, --summary, --media</td>
+                <td data-i18n="cli_scan">--summary omits the&nbsp;segment list. A&nbsp;full report retains it. --media adds format-specific checks.</td>
               </tr>
               <tr>
-                <td class="mono">hqs index &lt;dir&gt; / search</td>
+                <td class="mono">hqs index &lt;dir&gt; / hqs search &lt;index&gt; &lt;query&gt;</td>
                 <td class="mono">--out, --max-k 12, --top 10, --ext</td>
-                <td data-i18n="cli_idx">Build and&nbsp;query compact HQS3 SimHash CSR-MIH local indexes (~16&nbsp;B/chunk, 0%&nbsp;FN).</td>
+                <td data-i18n="cli_idx">HQS3 indexes supported text up to&nbsp;25&nbsp;MiB per source. Radius 0–64, direct scan from 16. A&nbsp;stale snippet can be omitted.</td>
               </tr>
               <tr>
                 <td class="mono">hqs cache [status|prune|path]</td>
@@ -869,7 +880,7 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
 
         <div class="callout ok">
           <div class="callout-title" data-i18n="cli_exit_t">CI / Automation Exit Codes</div>
-          <div data-i18n="cli_exit_p">0&nbsp;=&nbsp;clean success · 1&nbsp;=&nbsp;I/O, argument, or&nbsp;CRC32 corruption error · 2&nbsp;=&nbsp;security finding triggered under --strict (audit High finding, diff new alert, or&nbsp;watch encryption burst / embedded anomaly).</div>
+          <div data-i18n="cli_exit_p">0 means success, 1 a&nbsp;usage, I/O or&nbsp;format error, 2 a&nbsp;strict finding. Audit gates on&nbsp;High, diff on&nbsp;new High alerts, watch on&nbsp;a&nbsp;noise burst or&nbsp;embedded anomaly.</div>
         </div>
       </section>
 
@@ -877,7 +888,7 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
       <section id="ref-formats" class="doc-sec">
         <div class="kicker" data-i18n="k_ref_fmt">Reference · Wire &amp;&nbsp;Disk Specs</div>
         <h2 data-i18n="rf_h2">Binary Artifact Formats (HQS1, .hqsnap, .hqlog)</h2>
-        <p data-i18n="rf_p">All&nbsp;binary formats are deterministic, little-endian, and&nbsp;contain zero raw file content (only paths, sizes, 56-byte mathematical fingerprints, and&nbsp;anomaly metrics).</p>
+        <p data-i18n="rf_p">Little-endian metadata may include paths, timestamps and&nbsp;hashes. Keep artifacts private. Compare structural matches separately from byte verification. CRC32 is a&nbsp;corruption check.</p>
 
         <div class="tbl-wrap">
           <table>
@@ -895,14 +906,14 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
                 <td data-i18n="fmt_hqs1">4&nbsp;B magic + 9 × f32 spherical harmonics (36&nbsp;B) + 4 × f32 unit quaternion [w, x, y, z] (16&nbsp;B). Stored in&nbsp;PostgreSQL bytea, .hqsnap, and&nbsp;.hqlog.</td>
               </tr>
               <tr>
-                <td class="mono">.hqsnap (HQSNAP01)</td>
-                <td class="mono">HQSNAP01 (8 B) · ~100 B/file</td>
-                <td data-i18n="fmt_snap">8&nbsp;B magic + u32 version (1) + header metadata + length-prefixed per-file entries (path, size, mtime, HQS1, noise_ratio, media stego flags/RS/EOF) + trailing 4-byte IEEE 802.3 CRC32.</td>
+                <td class="mono">.hqsnap (HQSNAP01/02)</td>
+                <td class="mono">122 / 154 B + path</td>
+                <td data-i18n="fmt_snap">8-byte magic, u32 version, metadata, entries and IEEE CRC32. Each entry takes 122 bytes in v1 or 154 in v2, plus the UTF-8 path. Skipped files have no digest.</td>
               </tr>
               <tr>
                 <td class="mono">.hqlog (HQSLOG01)</td>
                 <td class="mono">HQSLOG01 (8 B) · 16 B hdr + 96 B/rec</td>
-                <td data-i18n="fmt_log">16&nbsp;B file header (8&nbsp;B magic + u32 version + u32 record_size=96) followed by&nbsp;append-only fixed 96-byte records (92&nbsp;B payload + 4&nbsp;B per-record IEEE CRC32). O(1) random access at&nbsp;16 + idx * 96; crash-safe. Alert bitmask: bit 0&nbsp;=&nbsp;EMBEDDED_ANOMALY, bit 1&nbsp;=&nbsp;ENCRYPTION_BURST, bit 2&nbsp;=&nbsp;STRUCTURAL_SHIFT.</td>
+                <td data-i18n="fmt_log">16-byte header and&nbsp;fixed 96-byte records, including a&nbsp;4-byte CRC32 per record. A&nbsp;reader can ignore an&nbsp;incomplete final record. Appending requires a&nbsp;complete log.</td>
               </tr>
             </tbody>
           </table>
@@ -913,7 +924,7 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
       <section id="ref-rust-c" class="doc-sec">
         <div class="kicker" data-i18n="k_ref_rc">Reference · Embeddable Core</div>
         <h2 data-i18n="rr_h2">5-Crate Rust Workspace &amp;&nbsp;C ABI</h2>
-        <p data-i18n="rr_p">The&nbsp;repository is&nbsp;split into 5&nbsp;focused Cargo crates so&nbsp;PostgreSQL and&nbsp;C/C++ embedders link only minimal dependencies (MIT / Apache-2.0 tree).</p>
+        <p data-i18n="rr_p">The&nbsp;PostgreSQL module links hq-ffi with&nbsp;hq-core and&nbsp;hq-stego. The&nbsp;CLI also uses the&nbsp;artifact formats and&nbsp;document extractors.</p>
 
         <div class="tbl-wrap">
           <table>
@@ -925,15 +936,19 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
               </tr>
             </thead>
             <tbody>
-              <tr><td class="mono">crates/hq-core</td><td class="mono">rayon (1 dep)</td><td data-i18n="cr_core">Harmonic + quaternion math, 7.07&nbsp;GB/s parallel engine, O(1) dipole-gated X-Ray, SimHash, MultiIndexHamming.</td></tr>
-              <tr><td class="mono">crates/hq-stego</td><td class="mono">png, image-webp</td><td data-i18n="cr_stego">6-format media auto-detector (PNG, WebP VP8L/VP8, BMP, WAV PCM, JPEG) with RS + Chi-Square + EOF + 16&nbsp;MP OOM cap.</td></tr>
-              <tr><td class="mono">crates/hq-ffi</td><td class="mono">hq-core, hq-stego</td><td data-i18n="cr_ffi">Zero-allocation extern "C" staticlib (libhq_sphere.a) powering pg_hqsphere.so&nbsp;(2.0&nbsp;MB).</td></tr>
+              <tr><td class="mono">crates/hq-core</td><td class="mono">rayon (1 dep)</td><td data-i18n="cr_core">Scalar and&nbsp;parallel fingerprints, stream summaries, SimHash and&nbsp;radius indexes.</td></tr>
+              <tr><td class="mono">crates/hq-stego</td><td class="mono">png, image-webp</td><td data-i18n="cr_stego">PNG, WebP VP8L/VP8, BMP, WAV PCM and&nbsp;JPEG. Trailer and&nbsp;LSB support vary by&nbsp;format.</td></tr>
+              <tr><td class="mono">crates/hq-ffi</td><td class="mono">hq-core, hq-stego</td><td data-i18n="cr_ffi">libhq_sphere.a with&nbsp;caller-owned buffers. Internal allocations depend on&nbsp;the&nbsp;operation.</td></tr>
               <tr><td class="mono">crates/hq-artifact</td><td class="mono">serde, zip, lopdf…</td><td data-i18n="cr_art">.hqsnap, .hqlog, SARIF 2.1.0, algebraic diff, SQL/JSONL export, document extractors, HQS3 search.</td></tr>
               <tr><td class="mono">crates/hqs-cli</td><td class="mono">clap + workspace</td><td data-i18n="cr_cli">Single zero-daemon CLI binary (hqs).</td></tr>
             </tbody>
           </table>
         </div>
 
+        <p class="sec-lead" data-i18n="rc_preview">For plain text hqs search checks the chunk boundary and SimHash in the prefix read. A later NUL or invalid UTF-8 can exclude that file on re-indexing even when an early preview is available. A stale hit can retain its offset without a preview.</p>
+        <p class="sec-lead" data-i18n="rc_match">HQS1 (56 bytes) can match even for A → D. Two HQSNAP02 snapshots also require equal SHA-256 digests for unchanged_count. With two HQSNAP01 files this count remains structural. With mixed versions it is zero. Check byte_verified_unchanged_count and unanalyzed_count separately. Only new High alerts make diff --strict return 2.</p>
+        <p class="sec-lead" data-i18n="rc_media">Five container families, six paths. Trailer and low-bit checks apply to PNG (expanded to 8-bit channels, 16-bit reduced to 8), uncompressed BMP (8/24/32 bits), PCM WAV (8/16 bits, 1–8 channels) and WebP VP8L. JPEG and WebP VP8 support trailer checks only. Limits of 16,777,216 decoded pixels and 2,000,000 samples per channel do not cap total process memory.</p>
+        <p class="sec-lead" data-i18n="rc_c">Include hq_sphere.h for types. Allocate four writable int32_t slots for tokens. For k = 0…15 pair each generator with its own count. A null output, insufficient capacity or larger k returns zero probes without writes. The caller owns the buffer.</p>
         <h3 data-i18n="rr_c_h3">C ABI Header (include/hq_sphere.h)</h3>
         <div class="code-box">
           <div class="code-bar"><span>c · include/hq_sphere.h</span><button class="copy-btn" type="button">Copy</button></div>
@@ -941,7 +956,7 @@ hqs export v2.hqsnap --format sql | psql -d postgres</pre>
 float    hq_fingerprint_d_full(const uint8_t *a_56, const uint8_t *b_56);
 float    hq_fingerprint_d_inv(const uint8_t *a_56, const uint8_t *b_56);
 float    hq_fingerprint_delta_theta(const uint8_t *a_56, const uint8_t *b_56);
-int32_t  hq_fingerprint_energies(const uint8_t *fp_56, float *c0, float *e0, float *e1, float *e2);
+int32_t  hq_fingerprint_energies(const uint8_t *fp_56, float *out_c0, float *out_e0, float *out_e1, float *out_e2);
 
 int32_t  hq_scan_summary(const uint8_t *data, size_t len, uint32_t window_words, HQScanSummaryC *out);
 int32_t  hq_scan_media(const uint8_t *data, size_t len, HQMediaStegoC *out);
@@ -950,7 +965,9 @@ uint64_t hq_simhash_utf8(const uint8_t *data, size_t len);
 uint32_t hq_hamming_u64(uint64_t a, uint64_t b);
 int32_t  hq_mih_tokens(uint64_t key, int32_t *out_4);
 size_t   hq_mih_probe_count(uint32_t max_k);
-size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t cap);</pre>
+size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t cap);
+size_t   hq_mih_tight_probe_count(uint32_t max_k);
+size_t   hq_mih_probes_tight(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t cap);</pre>
         </div>
       </section>
 
@@ -958,7 +975,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
       <section id="arch-math" class="doc-sec">
         <div class="kicker" data-i18n="k_arch">Explanation · Under the&nbsp;Hood</div>
         <h2 data-i18n="am_h2">Pigeonhole MIH, Analytical Selectivity &amp;&nbsp;4D Quaternion Math</h2>
-        <p data-i18n="am_p1">Every 64-bit hash is&nbsp;partitioned into four 16-bit sub-blocks tagged with their slot index (0..3). By&nbsp;the&nbsp;Pigeonhole Principle, if&nbsp;two&nbsp;64-bit keys differ in&nbsp;at&nbsp;most&nbsp;k bits overall, at&nbsp;least one&nbsp;of&nbsp;the&nbsp;4&nbsp;blocks must differ in&nbsp;at&nbsp;most floor(k / 4) bits&nbsp;— mathematically guaranteeing 0%&nbsp;False Negatives in&nbsp;hash space.</p>
+        <p data-i18n="am_p1">If&nbsp;four 16-bit blocks differ in&nbsp;at&nbsp;most k bits in&nbsp;total, one differs in&nbsp;at&nbsp;most floor(k/4). Probe that many bit flips per tagged block and&nbsp;verify the&nbsp;full key. The&nbsp;figures below are historical (extension 0.1.0 on&nbsp;Apple M1 Pro, date unavailable). Ratios compare different radii to&nbsp;the&nbsp;k = 7 baseline.</p>
 
         <div class="tbl-wrap">
           <table>
@@ -966,22 +983,22 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
               <tr>
                 <th data-i18n="th_k">Radius&nbsp;k</th>
                 <th data-i18n="th_subk">sub_k = floor(k/4)</th>
-                <th data-i18n="th_probes">Probes&nbsp;M</th>
-                <th data-i18n="th_1m">1M Uniform / Skewed (PG&nbsp;14.20)</th>
+                <th data-i18n="th_probes">Probes (0.1.0)</th>
+
                 <th data-i18n="th_rec">Recommendation</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td class="mono">0..3</td><td class="mono">0</td><td class="mono">4</td><td class="mono">0.088–0.424 ms (92–446×)</td><td><span class="badge ok" data-i18n="rec_gin">Use &amp;? GIN</span></td></tr>
-              <tr><td class="mono">4..7</td><td class="mono">1</td><td class="mono">68</td><td class="mono">1.274–2.096 ms (18.7–36.5×)</td><td><span class="badge ok" data-i18n="rec_gin">Use &amp;? GIN</span></td></tr>
-              <tr><td class="mono">8..11</td><td class="mono">2</td><td class="mono">548</td><td class="mono">24.7–30.5 ms (1.5–1.6×)</td><td><span class="badge" data-i18n="rec_gin_lg">Use &amp;? on&nbsp;&gt;=&nbsp;500k rows</span></td></tr>
-              <tr><td class="mono">12..15</td><td class="mono">3</td><td class="mono">2,788</td><td class="mono">8.2 s if &amp;? left in Seq Scan</td><td><span class="badge warn" data-i18n="rec_seq">Direct hq_hamming &lt;= k</span></td></tr>
+              <tr><td class="mono">0..3</td><td class="mono">0</td><td class="mono">4</td><td><span class="badge ok" data-i18n="rec_gin">Try GIN</span></td></tr>
+              <tr><td class="mono">4..7</td><td class="mono">1</td><td class="mono">68</td><td><span class="badge ok" data-i18n="rec_gin">Try GIN</span></td></tr>
+              <tr><td class="mono">8..11</td><td class="mono">2</td><td class="mono">548</td><td><span class="badge" data-i18n="rec_gin_lg">Compare both plans</span></td></tr>
+              <tr><td class="mono">12..15</td><td class="mono">3</td><td class="mono">2,788</td><td><span class="badge warn" data-i18n="rec_seq">Direct hq_hamming &lt;= k</span></td></tr>
             </tbody>
           </table>
         </div>
 
-        <p data-i18n="am_p2">Why custom &amp;? instead of&nbsp;standard &amp;&amp;? PostgreSQL’s built-in arraycontsel assumes 0.5% selectivity per RHS array element, overestimating a&nbsp;548-probe query by&nbsp;&gt;100× and&nbsp;forcing Seq Scan. Our C RESTRICT estimator models P(match) = 1 - (1 - 1/65536)^M, producing accurate candidate estimates (e.g., 1,037 est. vs&nbsp;1,009–1,018 actual on&nbsp;1M uniform rows) so&nbsp;PostgreSQL chooses Bitmap Index Scan automatically.</p>
-        <p data-i18n="am_p3">Why does hq_scan ignore multilingual UTF-8 without false alarms? Each 64-bit word maps onto the&nbsp;4D unit sphere via 4&nbsp;hardware POPCNT instructions. True random/encrypted streams sit symmetrically inside the&nbsp;inner core (c0 ≈ 0.1998, window E1&nbsp;&lt;&nbsp;0.0025), whereas UTF-8/UTF-16 scripts (Cyrillic, CJK, Arabic, Hindi, European, Emoji) carry a&nbsp;non-zero bit-plane dipole that our 13-window contextual dipole gate immediately distinguishes from encryption.</p>
+        <p data-i18n="am_p2">For&nbsp;distinct probe counts mᵢ per tagged block the&nbsp;uniform independent model estimates 1 − ∏(1 − mᵢ/65536). This is a&nbsp;cost estimate. Skew, correlation, generic plans or&nbsp;unknown parameters can change actual results. Compare direct and&nbsp;indexed execution on&nbsp;your workload.</p>
+        <p data-i18n="am_p3">The&nbsp;projection of&nbsp;a&nbsp;word lies in&nbsp;the&nbsp;closed four-dimensional unit ball. Harmonic and&nbsp;dipole thresholds classify windows statistically. Apparent noise can have multiple causes. The&nbsp;summary and&nbsp;full report use the&nbsp;same segment boundaries.</p>
       </section>
 
       <!-- 12. HONEST BOUNDARIES & FAQ -->
@@ -1001,12 +1018,12 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
 
         <div class="faq-item">
           <div class="faq-q" data-i18n="fq3_q">What happens on&nbsp;heavily skewed / clustered real-world hashes?</div>
-          <p data-i18n="fq3_p">We&nbsp;tested 1,000,000 skewed media-like hashes (500 viral clusters × ~400 near-duplicates, 50k medium clusters, 500k long-tail). Because GIN compresses repeated posting lists, the&nbsp;skewed index shrank to&nbsp;36&nbsp;MB (3.32&nbsp;s build). On&nbsp;a&nbsp;400-duplicate viral cluster at&nbsp;k&nbsp;=&nbsp;7, GIN returned all&nbsp;400&nbsp;rows in&nbsp;2.096&nbsp;ms vs&nbsp;39.253&nbsp;ms Seq Scan (18.7× speedup, 0&nbsp;missing / 0&nbsp;extra via bidirectional EXCEPT). Full verbatim plans are in&nbsp;pg_hqsphere/BENCHMARKS_RAW.md.</p>
+          <p data-i18n="fq3_p">Compare the same key, radius and ordered output on the same server. Measure planning and execution separately. GIN can reduce distance checks on uniform keys. A frequent key can make a direct scan faster even at k = 7. Worker startup depends on the plan and settings. A complete radius query requires a valid index and a final Hamming filter on stored 64-bit keys. Hash collisions limit interpretation.</p>
         </div>
 
         <div class="faq-item">
           <div class="faq-q" data-i18n="fq4_q">What are the&nbsp;limits of&nbsp;hq_scan_media steganalysis?</div>
-          <p data-i18n="fq4_p">Lossy DCT formats (JPEG and&nbsp;WebP VP8) do not&nbsp;preserve spatial pixel LSBs after compression, so&nbsp;hq_scan_media honestly sets lsb_applicable = false and&nbsp;checks only trailing EOF payloads. On&nbsp;lossless formats (PNG, WebP VP8L, BMP, WAV PCM), the&nbsp;default lsb_suspicious threshold is&nbsp;12% RS payload density (with ~±1% accuracy on&nbsp;tested photos, and&nbsp;zero false alarms on&nbsp;flat UI screenshots via is_flat_synthetic). These are triage signals, not&nbsp;a&nbsp;legal DLP verdict.</p>
+          <p data-i18n="fq4_p">JPEG and&nbsp;lossy WebP support trailer checks only. A&nbsp;trailer can be benign. Random LSB changes at&nbsp;10% triggered 9 of&nbsp;24 encodings of&nbsp;eight synthetic images on&nbsp;14 December 2026. Both false positives and&nbsp;missed payloads are possible.</p>
         </div>
       </section>
 
@@ -1014,7 +1031,7 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
       <section id="licensing" class="doc-sec">
         <div class="kicker" data-i18n="k_lic">Licensing · Commercial Open Source</div>
         <h2 data-i18n="lc_h2">Unified Dual Licensing (AGPL-3.0 + Commercial)</h2>
-        <p data-i18n="lc_p">Both pg_hqsphere and&nbsp;the&nbsp;underlying HQ-Sphere Rust/C engine (hq-core, hq-stego, hq-artifact, hq-ffi, hqs-cli) share one&nbsp;dual license: GNU AGPL v3.0 for&nbsp;open-source / academic / AGPL-compatible deployments, or&nbsp;a&nbsp;commercial license (pg_hqsphere Server / HQ-Sphere Core OEM) for&nbsp;closed-source production backends and&nbsp;OEM embedding. Every third-party Rust dependency is&nbsp;strictly MIT or&nbsp;Apache-2.0.</p>
+        <p data-i18n="lc_p">The&nbsp;PostgreSQL extension and&nbsp;Rust workspace offer AGPL-3.0 and&nbsp;commercial terms. Read the&nbsp;license and&nbsp;dependency notices, including the&nbsp;Unicode terms in&nbsp;the&nbsp;locked dependency tree.</p>
         <p>
           <a href="https://github.com/ANYCRUDE/pg_hqsphere/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE (AGPL-3.0)&nbsp;↗</a> ·
           <a href="https://github.com/ANYCRUDE/pg_hqsphere/blob/master/COMMERCIAL_LICENSE.md" target="_blank" rel="noopener noreferrer">COMMERCIAL_LICENSE.md&nbsp;↗</a> ·
@@ -1081,47 +1098,47 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         n_lic: 'Dual Licensing &\u00A0Commercial',
         k_start: 'Getting Started · Diátaxis Docs',
         ov_h1: 'pg_hqsphere &\u00A0HQ-Sphere Documentation',
-        ov_lead: 'Complete technical reference for\u00A0the\u00A0native PostgreSQL\u00A014–18 extension (exact 0%\u00A0False-Negative Hamming GIN indexing, 56-byte binary fingerprinting, and\u00A0media steganalysis) and\u00A0the\u00A0standalone 5-crate Rust/C HQ-Sphere ecosystem.',
+        ov_lead: 'Build and\u00A0use the\u00A0PostgreSQL 14–18 extension, the\u00A0Rust workspace and\u00A0the\u00A0hqs CLI. These examples describe the\u00A0current source. The\u00A0Git tag v0.2.0 predates the\u00A0updates.',
         ov_c1_t: 'pg_hqsphere Extension',
-        ov_c1_p: 'Custom GIN operator class (hq_mih_gin_ops &?) with exact selectivity estimation across\u00A0k\u00A0=\u00A00..11, 56-byte HQS1 fingerprints, O(1) entropy X-Ray, and\u00A06-format media stego triage in\u00A0SQL.',
+        ov_c1_p: 'Find stored 64-bit hashes by\u00A0Hamming radius. Use hq_mih_gin_ops to\u00A0filter candidates and\u00A0hq_hamming for\u00A0the\u00A0final check.',
         ov_c2_t: 'hqs CLI &\u00A0Portable Artifacts',
-        ov_c2_p: '7.07\u00A0GB/s parallel fingerprinting, CRC32-verified .hqsnap directory snapshots, SARIF 2.1.0 security audits, algebraic XOR/reorder diffing, and\u00A096\u00A0B/window .hqlog stream flight recorder.',
-        ov_c3_t: 'ANYCRUDE/hqs-audit-action@v1',
-        ov_c3_p: 'SHA-256 verified PR security gate that uploads SARIF 2.1.0 to\u00A0GitHub Security, archives .hqsnap build snapshots, and\u00A0fails on\u00A0newly injected stego/EOF payloads.',
+        ov_c2_p: 'Compare structural fingerprints, write snapshots, read telemetry and\u00A0export JSONL, SQL or\u00A0SARIF reports.',
+        ov_c3_t: 'ANYCRUDE/hqs-audit-action',
+        ov_c3_p: 'Checks a\u00A0release archive against SHA-256 and\u00A0audits a\u00A0snapshot. Uploading reports requires a\u00A0separate step.',
         ov_c4_t: 'HQ-Inspector',
-        ov_c4_p: '100% browser-local viewer for\u00A0.hqsnap audits, v1\u00A0→ v2 algebraic diffs, and\u00A0.hqlog entropy timelines (pure-JS DataView + IEEE CRC32, live demos included).',
+        ov_c4_p: 'Read .hqsnap and .hqlog locally in\u00A0a\u00A0browser. Compare snapshots and\u00A0review skipped entries and\u00A0partial records.',
         k_gloss: 'Glossary · 30-Second Cheat Sheet',
         gl_h2: 'Key Terms in\u00A0Plain Language (k, &?, HQS1, RS, EOF)',
         gl_p: 'Every recurring symbol across SQL queries, CLI flags, and\u00A0benchmarks explained in\u00A0one\u00A0table.',
         th_term: 'Term',
         th_plain: 'Plain Meaning &\u00A0Practical Values',
-        gl_k: 'How many bits out\u00A0of\u00A064 may differ between two\u00A0hashes and\u00A0still count as\u00A0a\u00A0match:\u00A0k\u00A0=\u00A00 (exact copy),\u00A0k\u00A0=\u00A03 (resize / re-save),\u00A0k\u00A0=\u00A07 (heavy social compression, watermark, or\u00A0lightly edited text),\u00A0k\u00A0=\u00A00..11 (fast &? GIN zone),\u00A0k\u00A0>=\u00A012 (use direct hq_hamming <= k).',
-        gl_op: 'Fast GIN candidate filter that skips ~99.9% of\u00A0the\u00A0table with 0%\u00A0False Negatives. It\u00A0returns a\u00A0lossless candidate superset, so\u00A0always pair it\u00A0with exact hq_hamming(hash, q) <= k to\u00A0drop out-of-radius rows.',
-        gl_hqs1: 'Fixed 56-byte mathematical fingerprint of\u00A0any binary file: 9\u00A0spherical harmonic coefficients (byte-structure spectrum) + 4D unit quaternion (order of\u00A08-byte blocks).',
-        gl_dinv: 'Two\u00A0complementary distances between HQS1 fingerprints: d_inv stays near 0\u00A0even if\u00A0a\u00A0file was XOR-inverted or\u00A0its blocks were shuffled; Δθ (delta_theta, 0°..180°) spikes when blocks are swapped while ignoring zero-padding.',
-        gl_stego: 'LSB\u00A0=\u00A0hiding secret bits in\u00A0the\u00A0least-significant bits of\u00A0pixels or\u00A0PCM audio; RS\u00A0=\u00A0statistical estimate of\u00A0hidden LSB density (default alarm\u00A0>=\u00A012%); EOF\u00A0=\u00A0extra bytes appended after the\u00A0official end of\u00A0a\u00A0PNG, WebP, BMP, WAV, or\u00A0JPEG file.',
-        gl_art: 'Portable CRC32-verified binary artifacts without raw file content: .hqsnap is\u00A0a\u00A0compact folder integrity &\u00A0stego snapshot (~100\u00A0B/file); .hqlog is\u00A0a\u00A0crash-safe 96\u00A0B/window stream telemetry flight recorder. Both open locally in\u00A0HQ-Inspector.',
-        k_install: 'Quickstart · 60 Seconds',
+        gl_k: 'Maximum number of\u00A0differing bits in\u00A0a\u00A064-bit key. Use 0–64 for\u00A0hq_hamming and\u00A00–15 for\u00A0hq_mih_probes. A\u00A0zero distance means equal keys.',
+        gl_op: 'An\u00A0overlap test on\u00A0tagged token arrays. Add the\u00A0exact distance predicate to\u00A0remove extra candidates.',
+        gl_hqs1: 'A\u00A0structural descriptor with\u00A0nine coefficients and\u00A0a\u00A0quaternion. Different files can share a\u00A0descriptor.',
+        gl_dinv: 'd_inv compares band energies. The\u00A0angle Δθ measures quaternion divergence and\u00A0can reflect word order. Both use floating-point arithmetic.',
+        gl_stego: 'LSB is the\u00A0least significant bit. RS estimates changes in\u00A0these bits. A\u00A0trailer contains bytes beyond the\u00A0recognized end of\u00A0a\u00A0container.',
+        gl_art: 'Folder snapshots and\u00A0stream logs store structural metadata. CRC32 helps identify accidental corruption. Check file integrity separately.',
+        k_install: 'Quickstart · From source',
         in_h2: 'Installation &\u00A0Verification',
-        in_p: 'Choose Docker for\u00A0an\u00A0instant PostgreSQL\u00A016 sandbox, native PGXS for\u00A0existing PostgreSQL\u00A014–18 servers (Linux / macOS), or\u00A0the\u00A0prebuilt Linux CLI binary.',
+        in_p: 'Use the\u00A0repository root. Choose a\u00A0network-isolated PostgreSQL 16 demo or\u00A0install the\u00A0extension through PGXS. Run each SQL block in\u00A0a\u00A0fresh session in\u00A0a\u00A0test database. The\u00A0CLI builds independently.',
         in_h3_docker: 'Option A\u00A0— Docker (PostgreSQL\u00A016 preinstalled)',
         in_h3_pgxs: 'Option B\u00A0— Native PGXS Build (PostgreSQL\u00A014–18)',
-        in_pgxs_p: 'Requires Rust toolchain (1.85+), C compiler, and\u00A0PostgreSQL development headers (pg_config in\u00A0PATH). Building only -p hq-ffi compiles a\u00A0lean 2.0\u00A0MB pg_hqsphere.so\u00A0with zero CLI dependencies.',
-        in_h3_cli: 'Option C\u00A0— Standalone hqs CLI (Linux Prebuilt or\u00A0Cargo)',
+        in_pgxs_p: 'Use Rust 1.88+, a\u00A0C compiler and\u00A0the\u00A0target server’s pg_config and\u00A0development headers. Installation writes to\u00A0that server’s extension directory. For\u00A0existing installations follow the\u00A0upgrade notes in\u00A0pg_hqsphere/README.md.',
+        in_h3_cli: 'Option C\u00A0— Build the\u00A0CLI with\u00A0Cargo',
         k_guide: 'How-To Guide · Media Deduplication',
-        gp_h2: 'Exact pHash / dHash Deduplication in\u00A0PostgreSQL',
-        gp_p: 'If\u00A0your application already computes 64-bit perceptual hashes (pHash, dHash, or\u00A0aHash) stored as\u00A0bigint, index them transactionally with hq_mih_gin_ops and\u00A0query all\u00A0neighbors within\u00A0k bit flips inside normal ACID transactions.',
-        gp_warn_t: 'Critical Rule: Always pair &? with hq_hamming <= k, and\u00A0use &? only for\u00A0k\u00A0=\u00A00..11',
-        gp_warn_p: 'The\u00A0GIN predicate hq_mih_tokens(hash) &? hq_mih_probes(q, k) generates a\u00A0100% lossless candidate superset; hq_hamming(hash, q) <= k removes out-of-radius candidates. At\u00A0k\u00A0>=\u00A012 (2,788\u00A0probes), omit &? and\u00A0query directly with WHERE hq_hamming(hash, q) <= k.',
+        gp_h2: 'Radius search over pHash and\u00A0dHash',
+        gp_p: 'Store keys as\u00A0bigint. This small example shows exact filtering by\u00A0tenant and\u00A0distance. On\u00A0real data compare plans with\u00A0EXPLAIN (ANALYZE, BUFFERS).',
+        gp_warn_t: 'Keep the\u00A0exact distance check',
+        gp_warn_p: 'Both probe functions support k = 0..15. Keep the\u00A0exact filter. Compare direct distance and\u00A0GIN at\u00A08–11. Try direct distance first at\u00A012–15 and\u00A0omit probes above 15. Measure generic and\u00A0custom plans separately.',
         k_guide_txt: 'How-To Guide · Text &\u00A0Anti-Spam',
         gs_h2: 'Near-Duplicate Text &\u00A0Anti-Spam with Unicode SimHash',
-        gs_p: 'Compute 64-bit Unicode-aware SimHash signatures directly inside PostgreSQL on\u00A0INSERT/UPDATE (or\u00A0as\u00A0a\u00A0GENERATED ALWAYS STORED column) to\u00A0catch duplicate listings, phishing templates, or\u00A0spam campaigns without Elasticsearch.',
+        gs_p: 'A\u00A0generated column stores the\u00A0hash at\u00A0write time. Extension 0.2.0 converts server text to\u00A0UTF-8. After upgrading from 0.1.0 in\u00A0non-UTF-8 databases, recompute persisted hashes and\u00A0rebuild dependent expression indexes. Check invalid SQL_ASCII input.',
         k_guide_sec: 'How-To Guide · Upload Security &\u00A0DLP',
         gt_h2: 'Auditing Blobs &\u00A0Media Uploads in\u00A0SQL',
-        gt_p: 'Combine hq_scan(bytea) for\u00A0raw binary/firmware streams (400\u00A0MB/s, O(1) RAM, zero false alarms across 13+ UTF-8/UTF-16 scripts) with hq_scan_media(bytea) for\u00A0PNG, WebP (VP8L/VP8), BMP, WAV PCM audio, and\u00A0JPEG files.',
+        gt_p: 'hq_scan reports the\u00A0share of\u00A0noisy segments and\u00A0anomaly counts. hq_scan_media inspects supported containers. The\u00A0example JPEG has a\u00A0two-byte trailer. Statistical signals need independent review.',
         k_guide_ci: 'How-To Guide · DevSecOps &\u00A0Telemetry',
         gc_h2: 'CI PR Gate, .hqsnap Snapshots &\u00A0.hqlog Telemetry',
-        gc_p: 'Add a\u00A04-second supply-chain gate to\u00A0GitHub Pull Requests, track folder drift with algebraic XOR/reorder diffing, or\u00A0monitor live byte streams into compact 96\u00A0B/window .hqlog files you can inspect locally in\u00A0HQ-Inspector.',
+        gc_p: 'The\u00A0job below assumes a\u00A0checkout of\u00A0hqs-audit-action. For\u00A0another repository replace ./ with\u00A0the\u00A0reviewed action revision. The\u00A0example pins an\u00A0older CLI tag. Keep reports outside the\u00A0scanned directory. The\u00A0action writes files locally. Review coverage and\u00A0metadata before publishing them.',
         k_ref_sql: 'Reference · PostgreSQL\u00A014–18',
         rs_h2: 'PostgreSQL SQL API Reference',
         rs_p: 'Every scalar function in\u00A0pg_hqsphere is\u00A0declared IMMUTABLE STRICT PARALLEL SAFE (except the\u00A0planner selectivity hook hq_mih_selectivity, which is\u00A0STABLE STRICT PARALLEL SAFE). Verified directly against pg_hqsphere/pg_hqsphere--0.1.0.sql.',
@@ -1131,70 +1148,76 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         th_sig: 'Signature',
         th_ret: 'Returns',
         th_desc: 'Description',
-        sql_simhash: '64-bit Unicode-aware SimHash (FNV-1a) for\u00A0near-duplicate text indexing.',
-        sql_hamming: 'Exact hardware POPCNT(a # b) Hamming distance in\u00A0[0, 64].',
+        sql_simhash: '64-bit SimHash of\u00A0UTF-8 text. Different texts can collide.',
+        sql_hamming: 'Number of\u00A0differing bits in\u00A0two keys, from 0 to\u00A064.',
         sql_tokens: 'Splits a\u00A064-bit hash into 4\u00A0tagged 16-bit sub-block tokens for\u00A0GIN indexing.',
-        sql_probes: 'Generates Pigeonhole-guaranteed probe tokens for\u00A0max_k in\u00A00..15 (4 / 68 / 548 / 2,788\u00A0probes).',
-        sql_op: 'Custom GIN overlap operator backed by\u00A0analytical RESTRICT estimator 1 - (1 - 1/65536)^M. Use for\u00A0k\u00A0=\u00A00..11.',
+        sql_probes: 'Original function, k = 0..15. Each group of\u00A0four radii uses 4, 68, 548 or\u00A02788 probes. Array order is unchanged.',
+        sql_tight: 'Added in\u00A00.2.1. Probe counts for\u00A0k = 0..15 in\u00A0order are 1, 2, 3, 4, 20, 36, 52, 68, 188, 308, 428, 548, 1108, 1668, 2228, 2788. Recheck with\u00A0hq_hamming.',
+        sql_op: 'GIN candidate predicate. Fixed radii use distinct tokens per block. An\u00A0unknown radius uses the\u00A0native array overlap estimate.',
         sql_opclass: 'GIN operator class for\u00A0integer[] supporting &? with native MVCC, WAL, and\u00A0VACUUM.',
-        sql_fp: 'Computes fixed 56-byte HQS1 fingerprint (9\u00A0spherical harmonics + 4D unit quaternion). Use parallel=true for\u00A0>=\u00A01\u00A0MiB.',
+        sql_fp: 'HQS1 from bytes. The\u00A0scalar path is the\u00A0reference. Parallel reductions may round differently.',
         sql_dfull: 'Full L2 distance across all\u00A09\u00A0harmonic coefficients.',
-        sql_dinv: 'XOR-0xFF and\u00A0block-permutation invariant L2 distance across band energies (E0, E1, E2).',
-        sql_dtheta: 'Quaternion angular divergence in\u00A0degrees [0, 180] capturing block-order mutations; invariant to\u00A0zero-padding.',
+        sql_dinv: 'L2 distance between band energies. A\u00A0full bitwise complement of\u00A0a\u00A0whole number of\u00A08-byte words preserves energies within rounding. Partial words are padded with\u00A0zeros after inversion.',
+        sql_dtheta: 'Quaternion angle in\u00A0degrees from 0 to\u00A0180. A\u00A0zero angle does not establish equal bytes or\u00A0equal word order.',
         sql_energies: 'Extracts monopole c0 and\u00A0harmonic band energies (E0, E1, E2).',
-        sql_scan: 'O(1)-RAM dipole-gated streaming X-Ray. Zero false alarms on\u00A013+ UTF-8/UTF-16 scripts; detects 256\u00A0B embedded payloads inside encrypted blobs.',
-        sql_media: 'Auto-detects PNG, WebP (VP8L/VP8), BMP, WAV PCM, and\u00A0JPEG (16\u00A0MP OOM cap). Runs RS + Chi-Square PoV LSB analysis and\u00A0EOF trailer check.',
-        k_ref_cli: 'Reference · hqs Binary (v0.2.0)',
+        sql_scan: 'Summary with\u00A0bounded additional memory at\u00A0fixed window size. The\u00A0input bytea still occupies memory. Noise ratio weights segment lengths, counting overlaps.',
+        sql_media: 'Container checks for\u00A0PNG, WebP, BMP, WAV and\u00A0JPEG. Read lsb_applicable before the\u00A0statistical fields. Decoding has format-specific limits.',
+        k_ref_cli: 'Reference · hqs from source',
         rc_h2: 'hqs CLI Commands &\u00A0Exit Codes',
-        rc_p: 'Single zero-daemon static binary (~3.6\u00A0MB). Global flag --parallel enables multi-threaded rayon processing (512\u00A0KiB chunks) for\u00A0fingerprint and\u00A0compare.',
+        rc_p: 'Use hqs COMMAND --help for\u00A0flags. The\u00A0global --parallel flag affects fingerprint and\u00A0compare. For\u00A0reproducible comparisons keep the\u00A0build and\u00A0execution mode fixed.',
         th_cmd: 'Command',
         th_flags: 'Key Flags',
-        cli_snap: 'Build CRC32-verified .hqsnap integrity &\u00A0stego snapshot in\u00A0parallel.',
-        cli_audit: 'Audit folder or\u00A0saved snapshot for\u00A0LSB stego, EOF trailers, and\u00A0embedded anomalies (SARIF 2.1.0 ready).',
-        cli_diff: 'Algebraic structural diff between two\u00A0.hqsnap files (XOR_OBF, REORDER, NEW_ALERT).',
-        cli_export: 'Auto-detects .hqsnap or\u00A0.hqlog and\u00A0emits JSONL or\u00A0ready-to-run PostgreSQL SQL.',
-        cli_watch: 'Stream-monitor stdin/pipe/file for\u00A0encryption bursts, shifts &\u00A0embedded anomalies (96\u00A0B/window).',
+        cli_snap: "Write HQSNAP02 with SHA-256 or use --legacy for HQSNAP01. JSON reports files_total, files_scanned, files_skipped and complete. The default limit is 64 MiB. Excluded paths are outside the counts.",
+        cli_audit: 'Review a\u00A0directory or\u00A0a\u00A0snapshot. A\u00A0size skip alone does not trigger strict mode. Check coverage as\u00A0well as\u00A0findings.',
+        cli_diff: "Check integrity_mode. Only sha256 verifies matches by digest. Structural matches can include changed files. XOR_OBF and REORDER are hypotheses.",
+        cli_export: "JSONL keeps media_flags and available digests. sql preserves the old columns. sql-sha256 adds a nullable content_sha256 column for snapshots. Import only trusted SQL.",
+        cli_watch: 'Append to\u00A0a\u00A0separate regular file. Use one writer. New Unix logs request mode 0600. The\u00A0chunk size is in\u00A0KiB.',
         cli_fp: 'Print 56-byte HQS1 fingerprint, energies (c0, E0, E1, E2), and\u00A0quaternion.',
-        cli_cmp: 'Compute d_full, XOR-invariant d_inv, and\u00A0block-order angle delta_theta.',
-        cli_scan: 'Segment binary into entropy/text classes; --media adds 6-format LSB + EOF stego scan.',
-        cli_idx: 'Build and\u00A0query compact HQS3 SimHash CSR-MIH local indexes (~16\u00A0B/chunk, 0%\u00A0FN).',
+        cli_cmp: 'Compare harmonic coefficients, band energies and\u00A0quaternion angle.',
+        cli_scan: '--summary omits the\u00A0segment list. A\u00A0full report retains it. --media adds format-specific checks.',
+        cli_idx: 'HQS3 indexes supported text up to\u00A025\u00A0MiB per source. Radius 0–64, direct scan from 16. A\u00A0stale snippet can be omitted.',
         cli_cache: 'Inspect or\u00A0prune ~/.cache/hq-sphere/manifest.json and\u00A0cached .hqs files.',
         cli_exit_t: 'CI / Automation Exit Codes',
-        cli_exit_p: '0\u00A0=\u00A0clean success · 1\u00A0=\u00A0I/O, argument, or\u00A0CRC32 corruption error · 2\u00A0=\u00A0security finding triggered under --strict (audit High finding, diff new alert, or\u00A0watch encryption burst / embedded anomaly).',
+        cli_exit_p: '0 means success, 1 a\u00A0usage, I/O or\u00A0format error, 2 a\u00A0strict finding. Audit gates on\u00A0High, diff on\u00A0new High alerts, watch on\u00A0a\u00A0noise burst or\u00A0embedded anomaly.',
         k_ref_fmt: 'Reference · Wire &\u00A0Disk Specs',
         rf_h2: 'Binary Artifact Formats (HQS1, .hqsnap, .hqlog)',
-        rf_p: 'All\u00A0binary formats are deterministic, little-endian, and\u00A0contain zero raw file content (only paths, sizes, 56-byte mathematical fingerprints, and\u00A0anomaly metrics).',
+        rf_p: 'Little-endian metadata may include paths, timestamps and\u00A0hashes. Keep artifacts private. Compare structural matches separately from byte verification. CRC32 is a\u00A0corruption check.',
         th_fmt: 'Format',
         th_magic: 'Magic &\u00A0Size',
         th_layout: 'Layout &\u00A0Integrity',
         fmt_hqs1: '4\u00A0B magic + 9 × f32 spherical harmonics (36\u00A0B) + 4 × f32 unit quaternion [w, x, y, z] (16\u00A0B). Stored in\u00A0PostgreSQL bytea, .hqsnap, and\u00A0.hqlog.',
-        fmt_snap: '8\u00A0B magic + u32 version (1) + header metadata + length-prefixed per-file entries (path, size, mtime, HQS1, noise_ratio, media stego flags/RS/EOF) + trailing 4-byte IEEE 802.3 CRC32.',
-        fmt_log: '16\u00A0B file header (8\u00A0B magic + u32 version + u32 record_size=96) followed by\u00A0append-only fixed 96-byte records (92\u00A0B payload + 4\u00A0B per-record IEEE CRC32). O(1) random access at\u00A016 + idx * 96; crash-safe. Alert bitmask: bit 0\u00A0=\u00A0EMBEDDED_ANOMALY, bit 1\u00A0=\u00A0ENCRYPTION_BURST, bit 2\u00A0=\u00A0STRUCTURAL_SHIFT.',
+        fmt_snap: "8-byte magic, u32 version, metadata, entries and IEEE CRC32. Each entry takes 122 bytes in v1 or 154 in v2, plus the UTF-8 path. Skipped files have no digest.",
+        fmt_log: '16-byte header and\u00A0fixed 96-byte records, including a\u00A04-byte CRC32 per record. A\u00A0reader can ignore an\u00A0incomplete final record. Appending requires a\u00A0complete log.',
         k_ref_rc: 'Reference · Embeddable Core',
         rr_h2: '5-Crate Rust Workspace &\u00A0C ABI',
-        rr_p: 'The\u00A0repository is\u00A0split into 5\u00A0focused Cargo crates so\u00A0PostgreSQL and\u00A0C/C++ embedders link only minimal dependencies (MIT / Apache-2.0 tree).',
+        rr_p: 'The\u00A0PostgreSQL module links hq-ffi with\u00A0hq-core and\u00A0hq-stego. The\u00A0CLI also uses the\u00A0artifact formats and\u00A0document extractors.',
         th_crate: 'Crate',
         th_deps: 'Dependencies',
         th_role: 'Role',
-        cr_core: 'Harmonic + quaternion math, 7.07\u00A0GB/s parallel engine, O(1) dipole-gated X-Ray, SimHash, MultiIndexHamming.',
-        cr_stego: '6-format media auto-detector (PNG, WebP VP8L/VP8, BMP, WAV PCM, JPEG) with RS + Chi-Square + EOF + 16\u00A0MP OOM cap.',
-        cr_ffi: 'Zero-allocation extern "C" staticlib (libhq_sphere.a) powering pg_hqsphere.so\u00A0(2.0\u00A0MB).',
+        cr_core: 'Scalar and\u00A0parallel fingerprints, stream summaries, SimHash and\u00A0radius indexes.',
+        cr_stego: 'PNG, WebP VP8L/VP8, BMP, WAV PCM and\u00A0JPEG. Trailer and\u00A0LSB support vary by\u00A0format.',
+        cr_ffi: 'libhq_sphere.a with\u00A0caller-owned buffers. Internal allocations depend on\u00A0the\u00A0operation.',
         cr_art: '.hqsnap, .hqlog, SARIF 2.1.0, algebraic diff, SQL/JSONL export, document extractors, HQS3 search.',
         cr_cli: 'Single zero-daemon CLI binary (hqs).',
+        menu_label: "Menu",
+        rc_preview: "For plain text hqs search checks the chunk boundary and SimHash in the prefix read. A later NUL or invalid UTF-8 can exclude that file on re-indexing even when an early preview is available. A stale hit can retain its offset without a preview.",
+        rc_match: "HQS1 (56 bytes) can match even for A → D. Two HQSNAP02 snapshots also require equal SHA-256 digests for unchanged_count. With two HQSNAP01 files this count remains structural. With mixed versions it is zero. Check byte_verified_unchanged_count and unanalyzed_count separately. Only new High alerts make diff --strict return 2.",
+        rc_media: "Five container families, six paths. Trailer and low-bit checks apply to PNG (expanded to 8-bit channels, 16-bit reduced to 8), uncompressed BMP (8/24/32 bits), PCM WAV (8/16 bits, 1–8 channels) and WebP VP8L. JPEG and WebP VP8 support trailer checks only. Limits of 16,777,216 decoded pixels and 2,000,000 samples per channel do not cap total process memory.",
+        rc_c: "Include hq_sphere.h for types. Allocate four writable int32_t slots for tokens. For k = 0…15 pair each generator with its own count. A null output, insufficient capacity or larger k returns zero probes without writes. The caller owns the buffer.",
         rr_c_h3: 'C ABI Header (include/hq_sphere.h)',
         k_arch: 'Explanation · Under the\u00A0Hood',
         am_h2: 'Pigeonhole MIH, Analytical Selectivity &\u00A04D Quaternion Math',
-        am_p1: 'Every 64-bit hash is\u00A0partitioned into four 16-bit sub-blocks tagged with their slot index (0..3). By\u00A0the\u00A0Pigeonhole Principle, if\u00A0two\u00A064-bit keys differ in\u00A0at\u00A0most\u00A0k bits overall, at\u00A0least one\u00A0of\u00A0the\u00A04\u00A0blocks must differ in\u00A0at\u00A0most floor(k / 4) bits\u00A0— mathematically guaranteeing 0%\u00A0False Negatives in\u00A0hash space.',
+        am_p1: 'If\u00A0four 16-bit blocks differ in\u00A0at\u00A0most k bits in\u00A0total, one differs in\u00A0at\u00A0most floor(k/4). Probe that many bit flips per tagged block and\u00A0verify the\u00A0full key. The\u00A0figures below are historical (extension 0.1.0 on\u00A0Apple M1 Pro, date unavailable). Ratios compare different radii to\u00A0the\u00A0k = 7 baseline.',
         th_k: 'Radius\u00A0k',
         th_subk: 'sub_k = floor(k/4)',
-        th_probes: 'Probes\u00A0M',
-        th_1m: '1M Uniform / Skewed (PG\u00A014.20)',
+        th_probes: 'Probes (0.1.0)',
+
         th_rec: 'Recommendation',
-        rec_gin: 'Use &? GIN',
-        rec_gin_lg: 'Use &? on\u00A0>=\u00A0500k rows',
+        rec_gin: 'Try GIN',
+        rec_gin_lg: 'Compare both plans',
         rec_seq: 'Direct hq_hamming <= k',
-        am_p2: 'Why custom &? instead of\u00A0standard &&? PostgreSQL’s built-in arraycontsel assumes 0.5% selectivity per RHS array element, overestimating a\u00A0548-probe query by\u00A0>100× and\u00A0forcing Seq Scan. Our C RESTRICT estimator models P(match) = 1 - (1 - 1/65536)^M, producing accurate candidate estimates (e.g., 1,037 est. vs\u00A01,009–1,018 actual on\u00A01M uniform rows) so\u00A0PostgreSQL chooses Bitmap Index Scan automatically.',
-        am_p3: 'Why does hq_scan ignore multilingual UTF-8 without false alarms? Each 64-bit word maps onto the\u00A04D unit sphere via 4\u00A0hardware POPCNT instructions. True random/encrypted streams sit symmetrically inside the\u00A0inner core (c0 ≈ 0.1998, window E1\u00A0<\u00A00.0025), whereas UTF-8/UTF-16 scripts (Cyrillic, CJK, Arabic, Hindi, European, Emoji) carry a\u00A0non-zero bit-plane dipole that our 13-window contextual dipole gate immediately distinguishes from encryption.',
+        am_p2: 'For\u00A0distinct probe counts mᵢ per tagged block the\u00A0uniform independent model estimates 1 − ∏(1 − mᵢ/65536). This is a\u00A0cost estimate. Skew, correlation, generic plans or\u00A0unknown parameters can change actual results. Compare direct and\u00A0indexed execution on\u00A0your workload.',
+        am_p3: 'The\u00A0projection of\u00A0a\u00A0word lies in\u00A0the\u00A0closed four-dimensional unit ball. Harmonic and\u00A0dipole thresholds classify windows statistically. Apparent noise can have multiple causes. The\u00A0summary and\u00A0full report use the\u00A0same segment boundaries.',
         k_faq: 'Honest Engineering · Boundaries',
         fq_h2: 'Honest Boundaries &\u00A0Skeptic FAQ',
         fq1_q: '“0%\u00A0False Negatives”\u00A0— for\u00A0what, exactly?',
@@ -1202,12 +1225,12 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         fq2_q: 'Why not\u00A0pgvector, SP-GiST, or\u00A0a\u00A0BK-tree?',
         fq2_p: 'pgvector excels at\u00A0high-dimensional semantic embeddings and\u00A0approximate top-K ANN (HNSW/IVFFlat). pg_hqsphere solves a\u00A0different workload: exact, bounded-radius Hamming lookups on\u00A064-bit bigint hashes with zero recall loss and\u00A0native GIN MVCC/WAL/VACUUM behavior. We\u00A0have not\u00A0published a\u00A0head-to-head benchmark against SP-GiST or\u00A0BK-trees and\u00A0welcome reproducible comparative PRs.',
         fq3_q: 'What happens on\u00A0heavily skewed / clustered real-world hashes?',
-        fq3_p: 'We\u00A0tested 1,000,000 skewed media-like hashes (500 viral clusters × ~400 near-duplicates, 50k medium clusters, 500k long-tail). Because GIN compresses repeated posting lists, the\u00A0skewed index shrank to\u00A036\u00A0MB (3.32\u00A0s build). On\u00A0a\u00A0400-duplicate viral cluster at\u00A0k\u00A0=\u00A07, GIN returned all\u00A0400\u00A0rows in\u00A02.096\u00A0ms vs\u00A039.253\u00A0ms Seq Scan (18.7× speedup, 0\u00A0missing / 0\u00A0extra via bidirectional EXCEPT). Full verbatim plans are in\u00A0pg_hqsphere/BENCHMARKS_RAW.md.',
+        fq3_p: "Compare the same key, radius and ordered output on the same server. Measure planning and execution separately. GIN can reduce distance checks on uniform keys. A frequent key can make a direct scan faster even at k = 7. Worker startup depends on the plan and settings. A complete radius query requires a valid index and a final Hamming filter on stored 64-bit keys. Hash collisions limit interpretation.",
         fq4_q: 'What are the\u00A0limits of\u00A0hq_scan_media steganalysis?',
-        fq4_p: 'Lossy DCT formats (JPEG and\u00A0WebP VP8) do not\u00A0preserve spatial pixel LSBs after compression, so\u00A0hq_scan_media honestly sets lsb_applicable = false and\u00A0checks only trailing EOF payloads. On\u00A0lossless formats (PNG, WebP VP8L, BMP, WAV PCM), the\u00A0default lsb_suspicious threshold is\u00A012% RS payload density (with ~±1% accuracy on\u00A0tested photos, and\u00A0zero false alarms on\u00A0flat UI screenshots via is_flat_synthetic). These are triage signals, not\u00A0a\u00A0legal DLP verdict.',
+        fq4_p: 'JPEG and\u00A0lossy WebP support trailer checks only. A\u00A0trailer can be benign. Random LSB changes at\u00A010% triggered 9 of\u00A024 encodings of\u00A0eight synthetic images on\u00A014 December 2026. Both false positives and\u00A0missed payloads are possible.',
         k_lic: 'Licensing · Commercial Open Source',
         lc_h2: 'Unified Dual Licensing (AGPL-3.0 + Commercial)',
-        lc_p: 'Both pg_hqsphere and\u00A0the\u00A0underlying HQ-Sphere Rust/C engine (hq-core, hq-stego, hq-artifact, hq-ffi, hqs-cli) share one\u00A0dual license: GNU AGPL v3.0 for\u00A0open-source / academic / AGPL-compatible deployments, or\u00A0a\u00A0commercial license (pg_hqsphere Server / HQ-Sphere Core OEM) for\u00A0closed-source production backends and\u00A0OEM embedding. Every third-party Rust dependency is\u00A0strictly MIT or\u00A0Apache-2.0.',
+        lc_p: 'The\u00A0PostgreSQL extension and\u00A0Rust workspace offer AGPL-3.0 and\u00A0commercial terms. Read the\u00A0license and\u00A0dependency notices, including the\u00A0Unicode terms in\u00A0the\u00A0locked dependency tree.',
         ft_home: 'Landing',
       },
       ru: {
@@ -1232,47 +1255,47 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         n_lic: 'Двойное лицензирование',
         k_start: 'Быстрый старт · Документация Diátaxis',
         ov_h1: 'Документация pg_hqsphere и\u00A0HQ-Sphere',
-        ov_lead: 'Полный технический справочник по\u00A0нативному расширению для\u00A0PostgreSQL\u00A014–18 (точный GIN-индекс Хэмминга с\u00A00%\u00A0пропусков, 56-байтные бинарные отпечатки и\u00A0стегоанализ медиа) и\u00A0модульной 5-крейтовой экосистеме HQ-Sphere на\u00A0Rust/C.',
+        ov_lead: 'Сборка и\u00A0применение расширения PostgreSQL 14–18, пакетов Rust и\u00A0CLI hqs. Примеры относятся к\u00A0текущим исходникам. Тег Git v0.2.0 создан до\u00A0этих изменений.',
         ov_c1_t: 'Расширение pg_hqsphere',
-        ov_c1_p: 'Кастомный GIN operator class (hq_mih_gin_ops &?) с\u00A0аналитической селективностью для\u00A0k\u00A0=\u00A00..11, 56-байтные отпечатки HQS1, O(1) рентген энтропии и\u00A0стегоанализ 6\u00A0медиаформатов прямо в\u00A0SQL.',
+        ov_c1_p: 'Поиск сохранённых 64-битных хешей по\u00A0радиусу Хэмминга. hq_mih_gin_ops отбирает кандидатов, hq_hamming проверяет расстояние.',
         ov_c2_t: 'CLI hqs и\u00A0портативные артефакты',
-        ov_c2_p: 'Параллельный фингерпринтинг 7.07\u00A0ГБ/с, CRC32-снимки папок .hqsnap, аудит SARIF 2.1.0, алгебраический XOR/reorder diff и\u00A0потоковый «чёрный ящик» .hqlog (96\u00A0Б/окно).',
-        ov_c3_t: 'ANYCRUDE/hqs-audit-action@v1',
-        ov_c3_p: '4-секундный затвор PR с\u00A0SHA-256 проверкой бинарника, выгрузкой SARIF 2.1.0 во\u00A0вкладку GitHub Security и\u00A0сохранением .hqsnap артефактов.',
+        ov_c2_p: 'Сравнивайте структурные отпечатки, сохраняйте снимки, читайте телеметрию и\u00A0выгружайте отчёты JSONL, SQL или\u00A0SARIF.',
+        ov_c3_t: 'ANYCRUDE/hqs-audit-action',
+        ov_c3_p: 'Сверяет архив релиза с\u00A0SHA-256 и\u00A0проверяет снимок. Для\u00A0загрузки отчётов нужен отдельный шаг.',
         ov_c4_t: 'HQ-Inspector',
-        ov_c4_p: '100% локальный браузерный инспектор для\u00A0.hqsnap-аудитов, алгебраических diff v1\u00A0→ v2 и\u00A0таймлайнов энтропии .hqlog (чистый JS DataView + IEEE CRC32).',
+        ov_c4_p: 'Чтение .hqsnap и .hqlog в\u00A0браузере. Сравнение снимков, отображение пропущенных файлов и\u00A0неполных записей.',
         k_gloss: 'Словарь · Шпаргалка за\u00A030\u00A0секунд',
         gl_h2: 'Ключевые термины простыми словами (k, &?, HQS1, RS, EOF)',
         gl_p: 'Все\u00A0основные обозначения из\u00A0SQL-запросов, флагов CLI и\u00A0бенчмарков в\u00A0одной короткой таблице.',
         th_term: 'Термин',
         th_plain: 'Простой смысл и\u00A0рабочие значения',
-        gl_k: 'Допуск на\u00A0непохожесть\u00A0— сколько бит из\u00A064 могут отличаться между двумя хэшами, чтобы считать их\u00A0дубликатами:\u00A0k\u00A0=\u00A00 (точная копия),\u00A0k\u00A0=\u00A03 (ресайз или\u00A0пересохранение),\u00A0k\u00A0=\u00A07 (сжатие соцсетью, водяной знак или\u00A0слегка переписанный текст),\u00A0k\u00A0=\u00A00..11 (быстрая зона индекса &?),\u00A0k\u00A0>=\u00A012 (фильтруйте напрямую через hq_hamming <= k).',
-        gl_op: 'Быстрое индексное сито GIN, которое отсекает ~99.9% таблицы с\u00A0гарантией 0%\u00A0пропусков. Оно возвращает полное надмножество кандидатов, поэтому всегда сочетайте его\u00A0с\u00A0точной проверкой hq_hamming(hash, q) <= k.',
-        gl_hqs1: 'Фиксированный 56-байтный математический отпечаток любого бинарного файла: 9\u00A0сферических гармоник (структурный спектр байтов) + единичный 4D-кватернион (порядок 8-байтных блоков).',
-        gl_dinv: 'Две дополняющие метрики сравнения отпечатков HQS1: d_inv остаётся около 0\u00A0даже после XOR-инверсии или\u00A0перемешивания блоков; Δθ (delta_theta, 0°..180°) резко растёт при\u00A0перестановке блоков и\u00A0игнорирует нулевой паддинг.',
-        gl_stego: 'LSB\u00A0— скрытие данных в\u00A0младших битах пикселей или\u00A0PCM-аудио; RS\u00A0— статистическая оценка плотности LSB-вставки (штатный порог тревоги >= 12%); EOF\u00A0— лишние байты, дописанные после официального конца файла PNG, WebP, BMP, WAV или\u00A0JPEG.',
-        gl_art: 'Портативные бинарные артефакты с\u00A0проверкой CRC32 без\u00A0хранения исходных данных: .hqsnap\u00A0— компактный снимок целостности и\u00A0стеганографии папки (~100\u00A0Б/файл); .hqlog\u00A0— потоковый «чёрный ящик» по\u00A096\u00A0Б\u00A0на\u00A0окно. Оба открываются локально в\u00A0HQ-Inspector.',
-        k_install: 'Быстрый старт · 60\u00A0секунд',
+        gl_k: 'Допустимое число различающихся битов в\u00A064-битном ключе. Диапазон для\u00A0hq_hamming составляет 0–64, для\u00A0hq_mih_probes\u00A0— 0–15. Нулевое расстояние означает равенство ключей.',
+        gl_op: 'Проверка пересечения массивов токенов с\u00A0номерами блоков. Добавьте условие по\u00A0точному расстоянию, чтобы отсеять лишних кандидатов.',
+        gl_hqs1: 'Структурный отпечаток из\u00A0девяти коэффициентов и\u00A0кватерниона. У\u00A0разных файлов отпечатки могут совпадать.',
+        gl_dinv: 'd_inv сравнивает энергии полос. Угол Δθ измеряет расхождение кватернионов и\u00A0может зависеть от\u00A0порядка слов. Оба расчёта подвержены округлению.',
+        gl_stego: 'LSB\u00A0— младший бит. RS оценивает изменения таких битов. Хвост содержит данные за\u00A0распознанным концом контейнера.',
+        gl_art: 'Снимки каталогов и\u00A0журналы потоков хранят структурные метаданные. CRC32 помогает заметить случайное повреждение. Целостность файлов проверяйте отдельно.',
+        k_install: 'Быстрый старт · Из\u00A0исходников',
         in_h2: 'Установка и\u00A0проверка',
-        in_p: 'Выберите Docker для\u00A0мгновенной песочницы на\u00A0PostgreSQL\u00A016, нативную сборку PGXS для\u00A0рабочих серверов PostgreSQL\u00A014–18 (Linux / macOS) или\u00A0готовый бинарник CLI под\u00A0Linux.',
+        in_p: 'Запускайте команды из\u00A0корня репозитория. Выберите изолированный контейнер PostgreSQL 16 или\u00A0установку расширения через PGXS. Каждый блок SQL рассчитан на\u00A0новый сеанс в\u00A0тестовой базе. CLI собирается отдельно.',
         in_h3_docker: 'Вариант A\u00A0— Docker (PostgreSQL\u00A016\u00A0с\u00A0расширением)',
         in_h3_pgxs: 'Вариант B\u00A0— Нативная сборка PGXS (PostgreSQL\u00A014–18)',
-        in_pgxs_p: 'Понадобятся Rust (1.85+), C-компилятор и\u00A0заголовочные файлы PostgreSQL (pg_config в\u00A0PATH). Флаг -p hq-ffi собирает лёгкий pg_hqsphere.so (2.0\u00A0МБ) без\u00A0CLI-зависимостей.',
-        in_h3_cli: 'Вариант C\u00A0— Автономный CLI hqs (готовый Linux или\u00A0Cargo)',
+        in_pgxs_p: 'Нужны Rust 1.88+, компилятор C, pg_config и\u00A0заголовки целевой версии PostgreSQL. Установка пишет в\u00A0каталог расширений сервера. Для\u00A0обновления существующей установки следуйте инструкции в\u00A0pg_hqsphere/README.md.',
+        in_h3_cli: 'Вариант C\u00A0— сборка CLI через Cargo',
         k_guide: 'Рецепт · Дедупликация медиа',
-        gp_h2: 'Точная дедупликация pHash / dHash в\u00A0PostgreSQL',
-        gp_p: 'Если ваш сервис уже\u00A0считает 64-битные перцептивные хэши (pHash, dHash или\u00A0aHash) в\u00A0колонке bigint, проиндексируйте их\u00A0через hq_mih_gin_ops и\u00A0ищите всех соседей в\u00A0радиусе\u00A0k\u00A0бит внутри обычных ACID-транзакций.',
-        gp_warn_t: 'Важное правило: всегда сочетайте &? с\u00A0hq_hamming <= k и\u00A0используйте &? только при\u00A0k\u00A0=\u00A00..11',
-        gp_warn_p: 'Предикат GIN hq_mih_tokens(hash) &? hq_mih_probes(q, k) даёт 100% полное надмножество кандидатов, а\u00A0hq_hamming(hash, q) <= k отсеивает лишних. При\u00A0k\u00A0>=\u00A012 (2,788\u00A0проб) убирайте &? и\u00A0фильтруйте напрямую через WHERE hq_hamming(hash, q) <= k.',
+        gp_h2: 'Поиск по\u00A0радиусу для\u00A0pHash и\u00A0dHash',
+        gp_p: 'Храните ключи как bigint. В\u00A0примере показана точная фильтрация по\u00A0арендатору и\u00A0расстоянию. Для\u00A0реальных данных сравните планы через EXPLAIN (ANALYZE, BUFFERS).',
+        gp_warn_t: 'Сохраните точную проверку расстояния',
+        gp_warn_p: 'Обе функции поддерживают k = 0..15. Сохраните точную проверку. При\u00A08–11 сравните прямой расчёт с\u00A0GIN. При\u00A012–15 начните с\u00A0прямого расчёта, выше 15 исключите пробы. Измеряйте общий и\u00A0индивидуальный планы отдельно.',
         k_guide_txt: 'Рецепт · Тексты и\u00A0антиспам',
         gs_h2: 'Поиск почти-дубликатов текстов и\u00A0антиспам на\u00A0Unicode SimHash',
-        gs_p: 'Вычисляйте 64-битный Unicode SimHash прямо внутри PostgreSQL при\u00A0INSERT/UPDATE (или\u00A0через GENERATED ALWAYS STORED), чтобы ловить дубликаты объявлений, фишинговые шаблоны и\u00A0спам-волны без\u00A0Elasticsearch.',
+        gs_p: 'Вычисляемый столбец хранит хеш с\u00A0момента записи. Расширение 0.2.0 преобразует текст в\u00A0UTF-8. При\u00A0обновлении с\u00A00.1.0 в\u00A0базе с\u00A0другой кодировкой пересчитайте сохранённые хеши и\u00A0перестройте зависимые индексы по\u00A0выражениям. Проверьте некорректные байты в\u00A0SQL_ASCII.',
         k_guide_sec: 'Рецепт · Безопасность загрузок и\u00A0DLP',
         gt_h2: 'Аудит бинарников и\u00A0стегоанализ медиа в\u00A0SQL',
-        gt_p: 'Сочетайте hq_scan(bytea) для\u00A0сырых бинарников и\u00A0прошивок (400\u00A0МБ/с, O(1) памяти, 0\u00A0ложных тревог на\u00A013+\u00A0языках UTF-8/UTF-16) с\u00A0hq_scan_media(bytea) для\u00A0PNG, WebP (VP8L/VP8), BMP, WAV PCM-аудио и\u00A0JPEG.',
+        gt_p: 'hq_scan оценивает долю шума и\u00A0считает аномалии. hq_scan_media проверяет поддерживаемые контейнеры. В\u00A0примере у\u00A0JPEG два байта после конца изображения. Статистические сигналы требуют отдельной проверки.',
         k_guide_ci: 'Рецепт · DevSecOps и\u00A0телеметрия',
         gc_h2: 'CI-затвор PR, снимки .hqsnap и\u00A0телеметрия .hqlog',
-        gc_p: 'Поставьте 4-секундный затвор на\u00A0Pull Request в\u00A0GitHub, отслеживайте подмены папок через алгебраический XOR/reorder diff или\u00A0записывайте потоки в\u00A0компактные логи .hqlog (96\u00A0Б/окно) для\u00A0разбора в\u00A0HQ-Inspector.',
+        gc_p: 'Задание ниже рассчитано на\u00A0репозиторий hqs-audit-action. В\u00A0другом проекте замените ./ ссылкой на\u00A0проверенную ревизию Action. Пример использует прежний тег CLI. Храните отчёты вне проверяемого каталога. Action пишет файлы локально. До\u00A0публикации проверьте охват и\u00A0метаданные.',
         k_ref_sql: 'Справочник · PostgreSQL\u00A014–18',
         rs_h2: 'Справочник SQL API для\u00A0PostgreSQL',
         rs_p: 'Все\u00A0скалярные функции pg_hqsphere объявлены как\u00A0IMMUTABLE STRICT PARALLEL SAFE (кроме хука планировщика hq_mih_selectivity\u00A0— STABLE STRICT PARALLEL SAFE). Сверено напрямую с\u00A0pg_hqsphere/pg_hqsphere--0.1.0.sql.',
@@ -1282,70 +1305,76 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         th_sig: 'Сигнатура',
         th_ret: 'Возвращает',
         th_desc: 'Описание',
-        sql_simhash: '64-битный Unicode SimHash (FNV-1a) для\u00A0индексации почти-дубликатов текста.',
-        sql_hamming: 'Точное аппаратное расстояние Хэмминга POPCNT(a # b) в\u00A0диапазоне [0, 64].',
+        sql_simhash: '64-битный SimHash текста в\u00A0UTF-8. У\u00A0разных текстов ключи могут совпадать.',
+        sql_hamming: 'Число различающихся битов в\u00A0двух ключах, от\u00A00 до\u00A064.',
         sql_tokens: 'Разбивает 64-битный хэш на\u00A04\u00A0тегированных 16-битных токена для\u00A0GIN-индекса.',
-        sql_probes: 'Генерирует пробы с\u00A0гарантией по\u00A0Дирихле для\u00A0max_k\u00A0=\u00A00..15 (4 / 68 / 548 / 2,788\u00A0проб).',
-        sql_op: 'Оператор пересечения GIN с\u00A0аналитической оценкой RESTRICT 1 - (1 - 1/65536)^M. Используйте при\u00A0k\u00A0=\u00A00..11.',
+        sql_probes: 'Исходная функция для\u00A0k = 0..15. На\u00A0каждую четвёрку радиусов приходится 4, 68, 548 или\u00A02788 проб. Порядок в\u00A0массиве сохранён.',
+        sql_tight: 'С\u00A0версии 0.2.1. Число проб по\u00A0порядку для\u00A0k = 0..15 составляет 1, 2, 3, 4, 20, 36, 52, 68, 188, 308, 428, 548, 1108, 1668, 2228, 2788. Проверьте расстояние через hq_hamming.',
+        sql_op: 'Отбор кандидатов по\u00A0GIN. При\u00A0фиксированном радиусе учитываются уникальные токены каждого блока. Для\u00A0неизвестного радиуса используется штатная оценка пересечения массивов.',
         sql_opclass: 'Класс операторов GIN для\u00A0integer[] с\u00A0поддержкой &?, MVCC, WAL и\u00A0VACUUM.',
-        sql_fp: 'Вычисляет фиксированный 56-байтный отпечаток HQS1 (9\u00A0гармоник + 4D-кватернион). Для\u00A0>= 1\u00A0МиБ ставьте parallel=true.',
+        sql_fp: 'HQS1 по\u00A0массиву байтов. Эталонный режим\u00A0— скалярный. Параллельное суммирование может дать другое округление.',
         sql_dfull: 'Полное L2-расстояние по\u00A0всем 9\u00A0коэффициентам сферических гармоник.',
-        sql_dinv: 'L2-расстояние по\u00A0энергиям (E0, E1, E2), инвариантное к\u00A0XOR-0xFF и\u00A0перестановке блоков.',
-        sql_dtheta: 'Угол расхождения кватернионов в\u00A0градусах [0, 180]: ловит перестановку блоков, инвариантен к\u00A0нулевому паддингу.',
+        sql_dinv: 'Расстояние L2 между энергиями полос. Побитовая инверсия целого числа 8-байтных слов сохраняет энергии с\u00A0точностью до\u00A0округления. Неполное слово дополняется нулями после инверсии.',
+        sql_dtheta: 'Угол между кватернионами от\u00A00 до\u00A0180 градусов. Нулевой угол не\u00A0доказывает совпадение байтов или\u00A0порядка слов.',
         sql_energies: 'Извлекает монополь c0 и\u00A0энергии гармонических полос (E0, E1, E2).',
-        sql_scan: 'Потоковый рентген O(1) с\u00A0дипольным затвором: 0\u00A0ложных тревог на\u00A013+\u00A0языках UTF-8/UTF-16, находит вставки от\u00A0256\u00A0Б\u00A0в\u00A0шифрованных блобах.',
-        sql_media: 'Автодетектор PNG, WebP (VP8L/VP8), BMP, WAV PCM и\u00A0JPEG (лимит 16\u00A0МП от\u00A0OOM): RS + Chi-Square PoV LSB и\u00A0проверка хвоста EOF.',
-        k_ref_cli: 'Справочник · Бинарник hqs (v0.2.0)',
+        sql_scan: 'Сводка с\u00A0ограниченной дополнительной памятью при\u00A0фиксированном окне. Входной bytea занимает память. Доля шума взвешивается по\u00A0длинам сегментов с\u00A0учётом перекрытия.',
+        sql_media: 'Анализ контейнеров PNG, WebP, BMP, WAV и\u00A0JPEG. Перед чтением статистики проверьте lsb_applicable. У\u00A0декодеров есть ограничения по\u00A0формату.',
+        k_ref_cli: 'Справочник · hqs из\u00A0исходников',
         rc_h2: 'Команды hqs CLI и\u00A0коды возврата',
-        rc_p: 'Единый статический бинарник без\u00A0демонов (~3.6\u00A0МБ). Глобальный флаг --parallel включает многопоточность rayon (чанки 512\u00A0КиБ) для\u00A0fingerprint и\u00A0compare.',
+        rc_p: 'Команда hqs COMMAND --help показывает параметры. Общий флаг --parallel влияет на\u00A0fingerprint и\u00A0compare. Для\u00A0воспроизводимости используйте одну сборку и\u00A0режим вычислений.',
         th_cmd: 'Команда',
         th_flags: 'Основные флаги',
-        cli_snap: 'Создаёт CRC32-снимок .hqsnap (целостность + стегоанализ папки) в\u00A0многопоточном режиме.',
-        cli_audit: 'Проверяет папку или\u00A0.hqsnap на\u00A0LSB-стеганографию, хвосты EOF и\u00A0скрытые вставки (вывод JSON / SARIF 2.1.0).',
-        cli_diff: 'Алгебраический diff двух снимков .hqsnap: ловит XOR_OBF, перестановку блоков REORDER и\u00A0новые алерты.',
-        cli_export: 'Автоопределяет .hqsnap или\u00A0.hqlog и\u00A0выгружает JSONL либо готовый SQL для\u00A0PostgreSQL.',
-        cli_watch: 'Потоковый мониторинг stdin/пайпа/файла на\u00A0всплески шифрования, сдвиги и\u00A0аномалии (96\u00A0Б/окно в\u00A0.hqlog).',
+        cli_snap: "Создаёт HQSNAP02 с SHA-256 или HQSNAP01 с флагом --legacy. JSON содержит files_total, files_scanned, files_skipped и complete. Лимит по умолчанию 64 МиБ. Исключённые пути в счётчики не входят.",
+        cli_audit: 'Проверяет каталог или\u00A0снимок. Превышение лимита размера само по\u00A0себе не\u00A0вызывает ошибку строгого режима. Проверяйте и\u00A0находки, и\u00A0полноту анализа.',
+        cli_diff: "Проверьте integrity_mode. Только режим sha256 сверяет хеши. Структура может совпасть у разных файлов. XOR_OBF и REORDER остаются гипотезами.",
+        cli_export: "JSONL сохраняет media_flags и доступные хеши. sql сохраняет прежние столбцы. sql-sha256 добавляет для снимков столбец content_sha256 с допустимым NULL. Проверяйте источник SQL перед импортом.",
+        cli_watch: 'Пишет в\u00A0отдельный обычный файл. Используйте один процесс записи. В\u00A0Unix запрашиваются права 0600 для\u00A0новых журналов. Размер окна задан в\u00A0КиБ.',
         cli_fp: 'Печатает 56-байтный отпечаток HQS1, энергии (c0, E0, E1, E2) и\u00A0кватернион.',
-        cli_cmp: 'Сравнивает два файла по\u00A0d_full, XOR-инвариантному d_inv и\u00A0углу перестановки delta_theta.',
-        cli_scan: 'Размечает файл на\u00A0сегменты энтропии/текста; --media добавляет стегоанализ 6\u00A0медиаформатов.',
-        cli_idx: 'Строит и\u00A0опрашивает компактные локальные SimHash CSR-MIH индексы HQS3 (~16\u00A0Б/чанк, 0%\u00A0FN).',
+        cli_cmp: 'Сравнивает коэффициенты гармоник, энергии полос и\u00A0угол между кватернионами.',
+        cli_scan: 'С --summary список сегментов не\u00A0хранится. Полный отчёт его сохраняет. Флаг --media добавляет проверки медиафайлов.',
+        cli_idx: 'HQS3 индексирует поддерживаемый текст до\u00A025\u00A0МиБ на\u00A0источник. Радиус 0–64, с\u00A016 используется прямой поиск. Устаревший фрагмент может быть скрыт.',
         cli_cache: 'Просмотр и\u00A0очистка ~/.cache/hq-sphere/manifest.json и\u00A0кэшированных .hqs индексов.',
         cli_exit_t: 'Коды возврата для\u00A0CI и\u00A0автоматизации',
-        cli_exit_p: '0 = чистое выполнение · 1 = ошибка ввода-вывода, аргументов или\u00A0битая CRC32 · 2 = сработала находка безопасности под\u00A0--strict (High в\u00A0audit, новый алерт в\u00A0diff, всплеск шифрования или\u00A0вставка в\u00A0watch).',
+        cli_exit_p: '0 означает успех, 1\u00A0— ошибку аргументов, ввода-вывода или\u00A0формата, 2\u00A0— срабатывание строгого режима. Для\u00A0audit это High, для\u00A0diff\u00A0— новый High, для\u00A0watch\u00A0— всплеск шума или\u00A0встроенная аномалия.',
         k_ref_fmt: 'Справочник · Форматы хранения',
         rf_h2: 'Бинарные форматы артефактов (HQS1, .hqsnap, .hqlog)',
-        rf_p: 'Все\u00A0форматы детерминированы, используют little-endian и\u00A0никогда не\u00A0сохраняют исходное содержимое файлов (только пути, размеры, 56-байтные математические отпечатки и\u00A0метрики аномалий).',
+        rf_p: 'Метаданные в\u00A0формате little-endian могут содержать пути, время и\u00A0хеши. Храните артефакты приватно. Отдельно проверяйте совпадение структуры и\u00A0байтов. CRC32 помогает заметить повреждение.',
         th_fmt: 'Формат',
         th_magic: 'Сигнатура и\u00A0размер',
         th_layout: 'Структура и\u00A0контроль целостности',
         fmt_hqs1: '4\u00A0Б\u00A0magic + 9 × f32 сферических гармоник (36\u00A0Б) + 4 × f32 единичный кватернион [w, x, y, z] (16\u00A0Б). Хранится в\u00A0PostgreSQL bytea, .hqsnap и\u00A0.hqlog.',
-        fmt_snap: '8\u00A0Б\u00A0magic + u32 версия (1) + метаданные заголовка + записи файлов (путь, размер, mtime, HQS1, noise_ratio, флаги медиа/RS/EOF) + завершающая 4-байтная IEEE 802.3 CRC32.',
-        fmt_log: '16\u00A0Б\u00A0заголовок (8\u00A0Б\u00A0magic + u32 версия + u32 record_size=96) и\u00A0последовательные 96-байтные записи (92\u00A0Б\u00A0данные + 4\u00A0Б\u00A0индивидуальная IEEE CRC32). Прямой доступ O(1) по\u00A0смещению 16 + idx * 96; устойчив к\u00A0обрыву записи. Битовая маска алертов: бит 0\u00A0=\u00A0EMBEDDED_ANOMALY, бит 1\u00A0=\u00A0ENCRYPTION_BURST, бит 2\u00A0=\u00A0STRUCTURAL_SHIFT.',
+        fmt_snap: "Сигнатура 8 байт, версия u32, метаданные, записи и IEEE CRC32. На запись приходится 122 байта в v1 или 154 в v2 плюс длина пути в UTF-8. У пропущенных файлов нет хеша.",
+        fmt_log: 'Заголовок 16\u00A0байт и\u00A0записи по\u00A096\u00A0байт с\u00A0CRC32 по\u00A04\u00A0байта. Чтение допускает неполный хвост. Для\u00A0добавления записей нужен целый журнал.',
         k_ref_rc: 'Справочник · Встраиваемое ядро',
         rr_h2: '5-крейтовый Rust Workspace и\u00A0C ABI',
-        rr_p: 'Репозиторий разделён на\u00A05\u00A0независимых Cargo-крейтов, чтобы PostgreSQL и\u00A0C/C++-интеграции линковали только минимум зависимостей (100% MIT / Apache-2.0).',
+        rr_p: 'Модуль PostgreSQL связывает hq-ffi с\u00A0hq-core и\u00A0hq-stego. CLI также использует форматы артефактов и\u00A0извлечение текста.',
         th_crate: 'Крейт',
         th_deps: 'Зависимости',
         th_role: 'Назначение',
-        cr_core: 'Математика гармоник и\u00A0кватернионов, параллельный движок 7.07\u00A0ГБ/с, O(1) рентген с\u00A0дипольным затвором, SimHash, MultiIndexHamming.',
-        cr_stego: 'Автодетектор 6\u00A0медиаформатов (PNG, WebP VP8L/VP8, BMP, WAV PCM, JPEG): RS + Chi-Square + EOF + лимит 16\u00A0МП от\u00A0OOM.',
-        cr_ffi: 'Zero-allocation граница extern "C" (libhq_sphere.a), собирающая лёгкий pg_hqsphere.so (2.0\u00A0МБ).',
+        cr_core: 'Скалярные и\u00A0параллельные отпечатки, сводки потоков, SimHash и\u00A0индексы поиска по\u00A0радиусу.',
+        cr_stego: 'PNG, WebP VP8L/VP8, BMP, WAV PCM и\u00A0JPEG. Набор проверок зависит от\u00A0формата.',
+        cr_ffi: 'libhq_sphere.a с\u00A0буферами вызывающего кода. Внутреннее выделение памяти зависит от\u00A0операции.',
         cr_art: 'Форматы .hqsnap и\u00A0.hqlog, SARIF 2.1.0, алгебраический diff, экспорт SQL/JSONL, парсеры документов, поиск HQS3.',
         cr_cli: 'Единый консольный бинарник без\u00A0демонов (hqs).',
+        menu_label: "Меню",
+        rc_preview: "Для обычного текста hqs search сверяет границы фрагмента и SimHash по прочитанному префиксу. Если дальше встречается NUL или неверный UTF-8, раннее превью может быть видно, хотя повторная индексация исключит файл. Устаревшее попадание может сохранить смещение без превью.",
+        rc_match: "Даже при замене A → D отпечаток HQS1 (56 байт) может совпасть. Для двух HQSNAP02 счётчик unchanged_count требует также совпадения SHA-256. Для двух HQSNAP01 он учитывает структуру, для разных версий равен нулю. Отдельно смотрите byte_verified_unchanged_count и unanalyzed_count. Только новые сигналы High дают код 2 в diff --strict.",
+        rc_media: "Пять семейств, шесть вариантов. Проверяем хвост и младшие биты у PNG (каналы после приведения к 8 битам, включая сокращение с 16), несжатого BMP (8/24/32 бита), WAV PCM (8/16 бит, 1–8 каналов) и WebP VP8L. У JPEG и WebP VP8 проверяем только хвост. Пределы декодирования в 16 777 216 пикселей и анализа в 2 000 000 отсчётов на канал не ограничивают общую память процесса.",
+        rc_c: "Типы определены в hq_sphere.h. Для токенов нужны четыре доступных для записи int32_t. При k = 0…15 используйте функцию подсчёта своего генератора. При null, малой ёмкости или k выше 15 возвращается ноль проб без записи. Буфер принадлежит вызывающей стороне.",
         rr_c_h3: 'Заголовочный файл C ABI (include/hq_sphere.h)',
         k_arch: 'Архитектура · Как\u00A0это устроено',
         am_h2: 'Принцип Дирихле, аналитическая селективность и\u00A04D-кватернион',
-        am_p1: 'Каждый 64-битный хэш делится на\u00A0четыре 16-битных подблока с\u00A0тегом слота (0..3). По\u00A0принципу Дирихле: если два 64-битных ключа отличаются не\u00A0более чем\u00A0в\u00A0k\u00A0битах суммарно, хотя\u00A0бы один из\u00A04\u00A0блоков отличается не\u00A0более чем\u00A0в\u00A0floor(k / 4) битах\u00A0— что\u00A0математически гарантирует 0%\u00A0пропусков в\u00A0пространстве хэшей.',
+        am_p1: 'Если четыре блока по\u00A016 бит различаются суммарно не\u00A0более чем в\u00A0k позициях, хотя бы один отличается максимум в\u00A0floor(k/4). Переберите такие варианты каждого блока с\u00A0его номером и\u00A0проверьте весь ключ. Ниже архивные замеры для\u00A00.1.0 на\u00A0Apple M1 Pro, дата неизвестна. Коэффициенты для\u00A0разных радиусов рассчитаны относительно k = 7.',
         th_k: 'Радиус\u00A0k',
         th_subk: 'sub_k = floor(k/4)',
-        th_probes: 'Проб\u00A0M',
-        th_1m: '1M Равномер. / Кластеры (PG\u00A014.20)',
+        th_probes: 'Пробы (0.1.0)',
+
         th_rec: 'Рекомендация',
-        rec_gin: 'Использовать &? GIN',
-        rec_gin_lg: 'Использовать &? от\u00A0500k строк',
+        rec_gin: 'Проверьте GIN',
+        rec_gin_lg: 'Сравните планы',
         rec_seq: 'Прямой hq_hamming <= k',
-        am_p2: 'Зачем свой &? вместо стандартного &&? Встроенный arraycontsel в\u00A0PostgreSQL считает, что\u00A0каждый элемент массива справа даёт 0.5% селективности\u00A0— завышая оценку для\u00A0548\u00A0проб более чем\u00A0в\u00A0100× и\u00A0сбрасывая план в\u00A0Seq Scan. Наш C-оценщик RESTRICT вычисляет P(match) = 1 - (1 - 1/65536)^M (например, 1,037 по\u00A0оценке против 1,009–1,018 по\u00A0факту на\u00A01M\u00A0строк), и\u00A0PostgreSQL сам выбирает Bitmap Index Scan.',
-        am_p3: 'Почему hq_scan не\u00A0даёт ложных тревог на\u00A0многоязычном UTF-8? Каждое 64-битное слово проецируется на\u00A0единичную 4D-сферу за\u00A04\u00A0аппаратных POPCNT. Истинно случайный или\u00A0шифрованный шум лежит симметрично внутри ядра (c0 ≈ 0.1998, E1 окна < 0.0025), тогда как\u00A0UTF-8/UTF-16 тексты (кириллица, CJK, арабский, деванагари, европейские языки, эмодзи) создают устойчивый битовый диполь, который отсеивает наш 13-оконный контекстный затвор.',
+        am_p2: 'При\u00A0mᵢ различных пробах по\u00A0каждому блоку модель независимых равномерных значений даёт оценку 1 − ∏(1 − mᵢ/65536). Перекосы, корреляции, общие планы и\u00A0неизвестные параметры влияют на\u00A0точность оценки. Сравните оба плана на\u00A0своих данных.',
+        am_p3: 'Проекция слова лежит в\u00A0замкнутом четырёхмерном единичном шаре. Пороговые значения гармоник и\u00A0диполя служат для\u00A0статистической классификации окон. У\u00A0шума бывают разные причины. Границы сегментов в\u00A0сводке и\u00A0полном отчёте совпадают.',
         k_faq: 'Честная инженерия · Ограничения',
         fq_h2: 'Честные границы и\u00A0FAQ для\u00A0скептиков',
         fq1_q: '«0%\u00A0пропусков»\u00A0— для\u00A0чего именно эта гарантия?',
@@ -1353,12 +1382,12 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         fq2_q: 'Почему не\u00A0pgvector, SP-GiST или\u00A0BK-дерево?',
         fq2_p: 'pgvector идеален для\u00A0многомерных эмбеддингов и\u00A0приближённого top-K (HNSW/IVFFlat). pg_hqsphere решает другую задачу: точный поиск в\u00A0радиусе Хэмминга по\u00A064-битным bigint-хэшам без\u00A0потери полноты и\u00A0с\u00A0нативной транзакционностью GIN (MVCC/WAL/VACUUM). Сравнительные замеры с\u00A0SP-GiST и\u00A0BK-деревьями пока не\u00A0публиковались\u00A0— приветствуем воспроизводимые PR.',
         fq3_q: 'Что\u00A0происходит на\u00A0сильно кластеризованных (skewed) реальных данных?',
-        fq3_p: 'Мы\u00A0прогнали 1\u00A0000\u00A0000 кластеризованных медиа-хэшей (500 вирусных кластеров × ~400\u00A0дублей, 50\u00A0тыс. средних и\u00A0500\u00A0тыс. редких). Благодаря сжатию posting-листов GIN индекс сжался до\u00A036\u00A0МБ (сборка 3.32\u00A0с). На\u00A0горячем кластере из\u00A0400\u00A0дублей при\u00A0k\u00A0=\u00A07\u00A0GIN вернул все\u00A0400\u00A0строк за\u00A02.096\u00A0мс против 39.253\u00A0мс Seq Scan (ускорение 18.7×, 0\u00A0пропусков / 0\u00A0лишних по\u00A0двустороннему EXCEPT). Полные сырые планы лежат в\u00A0pg_hqsphere/BENCHMARKS_RAW.md.',
+        fq3_p: "Сравнивайте одинаковые ключ, радиус и упорядоченную выдачу на одном сервере. Разделяйте планирование и исполнение. При равномерных ключах GIN может сократить число проверок. На частом ключе прямой проход может выиграть даже при k = 7. Запуск работников зависит от плана и настроек. Полнота относится к сохранённым 64-битным ключам, исправному индексу и финальной проверке расстояния Хэмминга. Возможны коллизии хешей.",
         fq4_q: 'Какие ограничения у\u00A0стегоанализа hq_scan_media?',
-        fq4_p: 'Форматы со\u00A0сжатием с\u00A0потерями (JPEG и\u00A0WebP VP8) разрушают пространственные LSB-биты, поэтому hq_scan_media честно ставит lsb_applicable = false и\u00A0проверяет только хвост за\u00A0EOF. Для\u00A0lossless-форматов (PNG, WebP VP8L, BMP, WAV PCM) порог lsb_suspicious по\u00A0умолчанию\u00A0— 12% оценки RS (точность ~±1% на\u00A0тестовых фото и\u00A00\u00A0ложных тревог на\u00A0плоских UI-скриншотах за\u00A0счёт is_flat_synthetic). Это сигналы триажа, а\u00A0не\u00A0юридический вердикт DLP.',
+        fq4_p: 'У\u00A0JPEG и\u00A0WebP с\u00A0потерями проверяется только хвост, который может быть безобидным. 14 декабря 2026 года при\u00A0случайной подмене 10% младших битов сработали 9 из\u00A024 кодировок восьми синтетических изображений. Возможны пропуски и\u00A0ложные срабатывания.',
         k_lic: 'Лицензирование · Commercial Open Source',
         lc_h2: 'Единое двойное лицензирование (AGPL-3.0 + Commercial)',
-        lc_p: 'И\u00A0расширение pg_hqsphere, и\u00A0базовое Rust/C-ядро HQ-Sphere (hq-core, hq-stego, hq-artifact, hq-ffi, hqs-cli) выходят под\u00A0единой двойной лицензией: GNU AGPL v3.0 для\u00A0open-source, науки и\u00A0AGPL-совместимых сервисов, либо коммерческая лицензия (pg_hqsphere Server / HQ-Sphere Core OEM) для\u00A0закрытого продакшена и\u00A0OEM-встраивания. Все\u00A0сторонние Rust-зависимости\u00A0— строго MIT или\u00A0Apache-2.0.',
+        lc_p: 'Для\u00A0расширения PostgreSQL и\u00A0пакетов Rust доступны условия AGPL-3.0 и\u00A0коммерческой лицензии. Ознакомьтесь с\u00A0лицензией и\u00A0уведомлениями зависимостей, включая условия Unicode в\u00A0зафиксированных версиях.',
         ft_home: 'Главная',
       }
     };
@@ -1373,7 +1402,14 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         const k = el.dataset.i18n;
         if (k in dict) el.textContent = dict[k];
       });
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.textContent = l === 'ru' ? 'Копировать' : 'Copy';
+      });
       const search = document.getElementById('nav-search');
+      document.querySelector('.seg').setAttribute('aria-label', l === 'ru' ? 'Язык' : 'Language');
+      document.getElementById('theme-btn').title = l === 'ru' ? 'Переключить тему' : 'Toggle theme';
+      document.getElementById('sidebar').setAttribute('aria-label', l === 'ru' ? 'Разделы документации' : 'Documentation navigation');
+      search.setAttribute('aria-label', l === 'ru' ? 'Поиск по разделам' : 'Filter documentation');
       search.placeholder = l === 'ru' ? 'Поиск по\u00A0разделам… (⌘K)' : 'Filter docs… (⌘K)';
       try { localStorage.setItem('hq_lang', l); } catch (_) {}
     }
@@ -1464,9 +1500,9 @@ size_t   hq_mih_probes(uint64_t query, uint32_t max_k, int32_t *out_buf, size_t 
         if (!pre) return;
         try {
           await navigator.clipboard.writeText(pre.textContent);
-          const prev = btn.textContent;
+
           btn.textContent = document.documentElement.lang === 'ru' ? 'Скопировано' : 'Copied';
-          setTimeout(() => { btn.textContent = prev; }, 1400);
+          setTimeout(() => { btn.textContent = document.documentElement.lang === 'ru' ? 'Копировать' : 'Copy'; }, 1400);
         } catch (_) {}
       });
     });

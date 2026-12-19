@@ -4,7 +4,7 @@
 
 [![License: AGPL v3 / Commercial](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue.svg)](COMMERCIAL_LICENSE.md)
 [![PostgreSQL 14-18](https://img.shields.io/badge/PostgreSQL-14%E2%80%9318-336791.svg)](pg_hqsphere/README.md)
-[![Rust 2021](https://img.shields.io/badge/rust-2021%2B-orange.svg)](Cargo.toml)
+[![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](Cargo.toml)
 
 **`pg_hqsphere`** помогает находить похожие тексты, изображения, кадры видео и аудиофрагменты прямо в PostgreSQL 14–18. Храните 64‑битные отпечатки в столбце `bigint` и задавайте в SQL, сколько битов могут отличаться. Отдельный поисковый сервис не нужен.
 
@@ -16,151 +16,99 @@
 2. **Сравнение.** Четыре координаты проекции слова лежат в единичном шаре. `HQS1` объединяет девять гармонических коэффициентов и кватернион. При некоторых изменениях байтов и перестановках блоков отпечаток сохраняется. Для проверки идентичности нужен криптографический хеш.
 3. **Анализ.** `hq_scan` строит сводку по перекрывающимся сегментам. `hq_scan_media` проверяет хвосты медиафайлов и статистику младших битов поддерживаемых форматов. Сжатие и шифрование могут выглядеть одинаково. Каждый сигнал требует проверки.
 
-> **Почему `pg_hqsphere`?** **`pg_`** (PostgreSQL 14–18) + **`hq`** (Harmonic Quaternion\*) + **`sphere`** (4D-сфера бинарных данных).<br>
-> *\* Гармонический кватернион (англ. Harmonic Quaternion) — сферические гармоники (E0, E1, E2) + 4D-кватернион порядка блоков.*
+**Версия 0.2.1.** Расширение PostgreSQL собирается из исходников. Архивы на [странице релизов](https://github.com/ANYCRUDE/pg_hqsphere/releases) содержат утилиту `hqs`. В расширении PostgreSQL `0.2.1` появилась функция `hq_mih_probes_tight`. Прежняя функция сохранена. См. [порядок обновления](pg_hqsphere/README.md) и [пример подготовленного запроса](pg_hqsphere/sql/prepare_radius.sql).
 
----
+## Запуск в PostgreSQL
 
-## Быстрый старт за 60 секунд (`pg_hqsphere` для PostgreSQL)
+Выполняйте команды из корня репозитория. Одноразовый Docker-контейнер использует режим доверия внутри изолированной среды. Оставьте сеть выключенной. Когда PostgreSQL запустится, выполните во втором терминале `docker exec -it hqs-demo psql -U postgres`. Завершить пример можно командой `docker stop hqs-demo`.
 
-### Вариант A: Docker (PostgreSQL 16 с предустановленным `pg_hqsphere`)
 ```bash
 docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:pg16 .
-docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 pg_hqsphere:pg16
+docker run --rm --network none -e POSTGRES_HOST_AUTH_METHOD=trust --name hqs-demo pg_hqsphere:pg16
 ```
 
-### Вариант B: Сборка из исходников (PGXS, PostgreSQL 14–18 на macOS / Linux)
+Для сборки через PGXS нужны Rust 1.88+, компилятор C, заголовки целевой версии сервера и её `pg_config`. Последняя команда устанавливает файлы расширения в выбранную установку PostgreSQL. Собирайте каждую основную версию в отдельном чистом каталоге.
+
 ```bash
-cargo build --release -p hq-ffi
-make -C pg_hqsphere
-make -C pg_hqsphere install
+pg_config --version
+cargo build --locked --release -p hq-ffi
+make -C pg_hqsphere PG_CONFIG="$(command -v pg_config)" PG_CFLAGS=-Werror
+make -C pg_hqsphere PG_CONFIG="$(command -v pg_config)" install
 ```
 
-### Примеры в SQL
+Запустите SQL в новом тестовом сеансе. Поиск вернёт `(1, 0)` и `(2, 1)`. Последнее выражение даст ноль для полностью инвертированных слов. Для четырёх строк планировщик может предпочесть чтение всей таблицы.
+
 ```sql
-CREATE EXTENSION pg_hqsphere;
+CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+CREATE TEMP TABLE media_hashes (id integer PRIMARY KEY, hash bigint NOT NULL);
+INSERT INTO media_hashes VALUES (1, 0), (2, 1), (3, 3), (4, -1);
+CREATE INDEX media_mih ON media_hashes USING gin (hq_mih_tokens(hash) hq_mih_gin_ops);
 
--- 1. Точный 0% FN индекс для pHash / SimHash / Hamming (транзакционный GIN)
-CREATE TABLE media_hashes (id bigserial PRIMARY KEY, hash bigint NOT NULL);
-CREATE INDEX idx_media_mih
-    ON media_hashes USING gin (hq_mih_tokens(hash) hq_mih_gin_ops);
-
-SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
+SELECT id, hq_hamming(hash, 0) AS dist
 FROM media_hashes
-WHERE hq_mih_tokens(hash) &? hq_mih_probes(1234567890123456789, 7)
-  AND hq_hamming(hash, 1234567890123456789) <= 7
-ORDER BY dist;
+WHERE hq_mih_tokens(hash) &? hq_mih_probes(0, 1)
+  AND hq_hamming(hash, 0) <= 1
+ORDER BY dist, id;
 
--- 2. Поиск скрытых вставок (стеганографии) в блобах и медиафайлах прямо в базе
-SELECT id, (s).*
-FROM uploads, LATERAL hq_scan(payload) AS s
-WHERE s.anomaly_count > 0;
-
-SELECT id, (m).*
-FROM media_uploads, LATERAL hq_scan_media(payload) AS m
-WHERE m.lsb_suspicious OR m.trailing_bytes >= 16;
-
--- 3. Сравнение двух бинарников в SQL (XOR-инвариантность + угол перестановки блоков)
-SELECT hq_d_inv(hq_fingerprint(blob_a), hq_fingerprint(blob_b))       AS d_inv,
-       hq_delta_theta(hq_fingerprint(blob_a), hq_fingerprint(blob_b)) AS deg;
+SELECT * FROM hq_scan(convert_to('hello', 'UTF8'));
+SELECT * FROM hq_scan_media(decode('ffd8ffd9', 'hex'));
+SELECT hq_d_inv(hq_fingerprint(decode('0000000000000000', 'hex')),
+                hq_fingerprint(decode('ffffffffffffffff', 'hex'))) AS d_inv;
 ```
 
-Полная документация SQL, сырые планы `EXPLAIN (ANALYZE, BUFFERS)` (1 млн равномерных + кластеризованных хэшей) и регрессионные тесты: **[`pg_hqsphere/README.md`](pg_hqsphere/README.md)** · **[`pg_hqsphere/BENCHMARKS_RAW.md`](pg_hqsphere/BENCHMARKS_RAW.md)** · **[`pg_hqsphere/sql/test_pg_hqsphere.sql`](pg_hqsphere/sql/test_pg_hqsphere.sql)**.
+Предикат MIH применим только для `k = 0..15`. При большем радиусе используйте только `WHERE hq_hamming(hash, query_key) <= k`. Для частых ключей и подготовленных запросов сравните оба плана при одном радиусе. См. [выбор запроса](pg_hqsphere/README.md) и [фактические планы](pg_hqsphere/BENCHMARKS_RAW.md).
 
----
+## Пример работы с CLI
 
-## Реальные замеры (Apple M1 Pro, 10 ядер)
-
-Все бенчмарки воспроизводятся напрямую из репозитория (`pg_hqsphere/sql/` и `examples/`).
-
-### 1. Живой PostgreSQL 14.20 — `pg_hqsphere` на `1 000 016` равномерных 64-битных хэшах
-Таблица: `42 МБ` · GIN MIH-индекс (`hq_mih_gin_ops`): **`37 МБ`** (меньше самой таблицы, сборка `3.11 с`) · **Без подсказок планировщику** (`enable_seqscan = on`):
-
-| Запрос | План (авто) | Оценка / Факт | Отсечено | Буферы | Время | Ускорение | Пропуски (FN) |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| База (`hq_hamming <= 7`) | `Seq Scan` | `— / 1 000 016` | `0.00%` | `5 406` | `38.855 мс` | `1.0×` | `0%` |
-| **`&?` GIN MIH (`k = 3`, 4 пробы)** | `Bitmap Index Scan` | `61` / **`76`** | **`99.992%`** | **`85`** | **`0.12–0.17 мс`** | **`230–321×`** | **`0%`** |
-| **`&?` GIN MIH (`k = 7`, 68 проб)** | `Bitmap Index Scan` | `1 037` / **`1 009`** | **`99.90%`** | **`1 119`** | **`1.461 мс`** | **`26.6×`** | **`0%`** |
-| **`&?` GIN MIH (`k = 11`, 548 проб)** | `Bitmap Index Scan` | `8 327` / **`8 103`** | **`99.19%`** | `5 822` | **`24.277 мс`** | **`1.6×`** | **`0%`** |
-| **`&?` Prepared Generic (`$1, 11`)** | `Bitmap Index Scan` | `8 327` / **`8 103`** | **`99.19%`** | `5 822` | **`24.724 мс`** | **`1.6×`** | **`0%`** |
-
-### 2. Ядро — параллельный 56-байтный фингерпринтинг (`bench_throughput`, 256 МиБ RAM)
-```bash
-RUSTFLAGS="-C target-cpu=native" cargo run --release --example bench_throughput
-```
-- Последовательный `HQEngine`: `0.39 ГБ/с` · Параллельный `rayon` (чанки 512 КБ): **`7.07 ГБ/с`** (**ускорение 18.3×**, побитовое совпадение гармоник и кватерниона).
-
-### 3. Ядро — потоковый рентген vs 256-корзинная энтропия Шеннона (`bench_vs_shannon`)
-```bash
-RUSTFLAGS="-C target-cpu=native" cargo run --release --example bench_vs_shannon
-```
-
-| Нагрузка | HQ-Sphere Stream (`O(1)` RAM) | Энтропия Шеннона (`H >= 6.8`, 256 корзин) | Ускорение |
-| :--- | :--- | :--- | ---: |
-| Чистый шум (8 MiB) | **390.1 MB/s** (`100.0%` шума, **`anom = 0`**) | 90.5 MB/s (`100.0%` шума) | **4.31×** |
-| Стеганография 256 Б ASCII в 8 MiB шума | **402.6 MB/s** (`100.0%` шума, **`anom = 1`**, точный диапазон) | 91.9 MB/s (`100.0%` шума, `non = 3`) | **4.38×** |
-| UTF-8 кириллица (2 MiB) | **353.6 MB/s** (`0.0%` шума, `anom = 0`) | 257.3 MB/s (`0.0%` шума) | **1.37×** |
-| `Cargo.lock` + SHA-256 hex (2 MiB) | **367.7 MB/s** (`0.0%` шума, `anom = 0`) | 357.5 MB/s (`0.0%` шума) | **1.03×** |
-
-### 4. Ядро — локальный in-memory поиск по Хэммингу (`bench_lsh` и `bench_mih`, 1 млн ключей `u64`)
-- `SphericalLSHIndex` (`k = 1`): ускорение **18.8×** (**0% FN**)
-- Плоский CSR `MultiIndexHamming` (1 млн ключей): **20.09×** при `k = 8`, **6.45×** при `k = 12`, **2.33×** при `k = 15` (**0% FN**)
-- Компактный формат `HQS3` на `~/Code` (45 597 файлов / 1.93 млн чанков): **`35 МБ`** на диске, загрузка **58.7 мс**, поиск **2.20 мс**.
-
-### 5. Живой тест мультиформатного автодетектора стеганографии (`hq_scan_media` / `hqs scan --media`)
-Автоопределяет **PNG**, **WebP** (lossless `VP8L` и lossy `VP8`), **BMP**, **WAV (8/16-bit PCM)** и **JPEG** по сигнатуре (защита от OOM `16 МП`). Проверено на реальных фото macOS (`Big Sur Coastline` 356×356, `Big Sur Mountains`), системном аудио (`Funk.aiff` → 16-bit WAV) и плоском UI-скриншоте (`1024×241` PNG):
-
-| Реальный тестовый файл | Внедрённая нагрузка | Измерено `RS est` | `Trailing` | Вердикт (`hq_scan_media`) |
-| :--- | :--- | ---: | ---: | :--- |
-| Чистое фото (`PNG` / `WebP VP8L` / `BMP`) | `0%` (чистое) | **`0.42%`** | `0 Б` | Чисто (`0` FP) |
-| Чистый 16-bit WAV (`Funk.aiff`) | `0%` (чистое) | **`0.18%`** | `0 Б` | Чисто (`0` FP) |
-| Чистый плоский UI-скриншот (`1024×241`) | `0%` (`flat=true`) | **`0.00%`** | `0 Б` | Чисто (`0` FP) |
-| Реальное фото PNG · `10%` послед. LSB | `10%` последоват. | **`16.58%`** (`Chi² 0.989`) | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Реальное фото PNG · `20%` / `40%` случ. LSB | `20%` / `40%` разброс. | **`20.41%` / `41.02%`** | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Реальное фото WebP (`VP8L`) · `30%` LSB | `30%` разбросанный | **`30.89%`** | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Реальное фото BMP · `30%` LSB | `30%` разбросанный | **`30.08%`** | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Реальный 16-bit WAV · `30%` LSB | `30%` (RS 2-го порядка) | **`26.90%`** | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Плоский UI-скриншот · `30%` LSB | `30%` (`flat→false`) | **`30.10%`** | `0 Б` | **ПОЙМАЛ** (`lsb_suspicious`) |
-| Хвост EOF (`PNG` / `WebP` / `JPEG` / `WAV`) | `+537 Б` ZIP за концом | `0.18%–0.42%` | **`537 Б`** | **ПОЙМАЛ** (`trailing_bytes`) |
-
-> **Честная граница:** при `10%` случайного разбросанного LSB оценка `rs_payload_est` точно показывает `10.37%`, но штатный флаг `lsb_suspicious` срабатывает с `12%` ради защиты от ложных тревог на шумных фото (в SQL можно задать свой порог напрямую через `rs_payload_est > 0.08`). Lossy-форматы `JPEG` / `VP8` проверяются на хвосты EOF (`lsb_applicable = false`).
-
----
-
-## Автономное ядро HQ-Sphere Core (CLI, Rust и C ABI)
-
-HQ-Sphere проецирует каждое 64-битное слово (`u64`) в 4D единичный шар за **4 аппаратных инструкции `POPCNT`** без ветвлений и извлекает два взаимодополняющих алгебраических инварианта: энергии сферических гармоник `(E0, E1, E2)` (инвариантны к побитовой инверсии `XOR 0xFF` и перестановке блоков) и некоммутативный единичный кватернион `Q` (ловит перестановку даже 2 соседних 8-байтных слов внутри 100 МиБ шума, оставаясь инвариантным к нулевому паддингу).
+Нужны Rust 1.88+ и совместимая с POSIX оболочка. Команды создают временный каталог и печатают его путь. Перед импортом в базу просмотрите полученный SQL.
 
 ```bash
-cargo build --release
-
-# 56-байтный структурный и кватернионный отпечаток + сравнение бинарников
-./target/release/hqs fingerprint --parallel binary.bin
-./target/release/hqs compare --parallel build_a.bin build_b.bin
-
-# Потоковый рентген энтропии O(1) и мультиформатный LSB/EOF стегоанализ медиа
-./target/release/hqs scan firmware_or_archive.bin
-./target/release/hqs scan --media suspicious_photo.webp
-
-# Портативные снимки папок .hqsnap, аудит (JSON / SARIF 2.1.0), алгебраический diff и экспорт SQL в Postgres
-./target/release/hqs snapshot ./repo --out v1.hqsnap
-./target/release/hqs audit ./repo --sarif --strict > hqs.sarif
-./target/release/hqs diff v1.hqsnap v2.hqsnap --strict
-./target/release/hqs export v1.hqsnap --format sql | psql -d postgres
-
-# Потоковый мониторинг трафика/логов -> append-only .hqlog (96 Б/окно, CRC32 на каждую запись)
-cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --strict
-./target/release/hqs export traffic.hqlog --format sql | psql -d postgres
-
-# Компактный индекс HQS3 SimHash CSR-MIH (.docx, .pdf, .rtf, .md, код)
-./target/release/hqs index ~/Projects --out projects.hqs
-./target/release/hqs search projects.hqs "quaternion projection" --max-k 15 --ext rs
-./target/release/hqs cache status
+cargo build --locked --release -p hqs-cli -p hq-ffi
+hqs=./target/release/hqs
+demo=$(mktemp -d)
+mkdir "$demo/files"
+printf 'quaternion projection\n' > "$demo/files/notes.txt"
+"$hqs" fingerprint "$demo/files/notes.txt"
+"$hqs" scan --summary "$demo/files/notes.txt"
+"$hqs" index "$demo/files" --out "$demo/code.hqs"
+"$hqs" search "$demo/code.hqs" "quaternion projection" --max-k 0
+"$hqs" snapshot "$demo/files" --out "$demo/one.hqsnap" --json
+"$hqs" audit "$demo/one.hqsnap" --sarif --strict > "$demo/audit.sarif"
+printf 'second line\n' >> "$demo/files/notes.txt"
+"$hqs" snapshot "$demo/files" --out "$demo/two.hqsnap"
+"$hqs" diff "$demo/one.hqsnap" "$demo/two.hqsnap" --json --strict
+"$hqs" watch "$demo/files/notes.txt" --out "$demo/input.hqlog" --jsonl
+"$hqs" export "$demo/one.hqsnap" --format sql > "$demo/snapshot.sql"
+"$hqs" export "$demo/input.hqlog" --format jsonl > "$demo/log.jsonl"
+printf '%s\n' "$demo"
 ```
 
-Встраивание в C/C++, Go, Python, DuckDB и SQLite доступно напрямую через [`include/hq_sphere.h`](include/hq_sphere.h) и `target/release/libhq_sphere.a`.
+### Как читать результаты
 
----
+- `audit` и `snapshot` различают проверенные файлы и пропуски по размеру. Лимит по умолчанию равен 64 МиБ на файл. Поле `complete` относится к записям снимка. Исключения обхода, например `.git`, `target`, `node_modules` и символьные ссылки, в счётчики не входят. Ошибка чтения прерывает команду.
+- `snapshot` создаёт `HQSNAP02`. Для старых программ добавьте `--legacy`. В `diff --json` проверяйте `integrity_mode` и `structural_match_count`. JSONL включает доступные SHA-256. SQL сохраняет прежние столбцы. Для отдельной таблицы с хешами укажите `--format sql-sha256`.
+- Код 0 означает успех, 1 — ошибку аргументов, ввода-вывода или формата, 2 — срабатывание `--strict`. Для `audit` это уровень High, для `diff` — новый сигнал High, для `watch` — всплеск шума или вложенная аномалия. Один лишь пропуск по размеру не даёт код 2.
+- При фиксированном окне `hqs scan --summary` и `HQStreamAnalyzer::scan_with_segments` используют ограниченную дополнительную память. Полный отчёт хранит сегменты. Доля шума учитывает длины сегментов вместе с перекрытиями. Для `hqs watch` нужен один писатель на журнал. Чтение допускает неполную последнюю запись, дозапись в такой журнал запрещена.
+- `hqs index` извлекает поддерживаемый текст из файлов до 25 МиБ. `search --max-k` принимает 0–64, с 16 используется прямой перебор ключей. При изменении или исчезновении исходного фрагмента превью может быть скрыто. Совпадение SimHash не доказывает равенство текста.
+- Для эталонной сериализации используйте `HQEngine::process_bytes` или `process_reader`. Параллельные вычисления могут округляться иначе. При инверсии всех битов каждого полного слова `d_inv` сохраняется с точностью округления. Короткий хвост дополняется нулями уже после инверсии. Для JPEG и WebP с потерями доступна только проверка хвоста контейнера.
+
+## Как читать локальные измерения
+
+Для обычного текста hqs search сверяет границы фрагмента и SimHash по прочитанному префиксу. Если дальше встречается NUL или неверный UTF-8, раннее превью может быть видно, хотя повторная индексация исключит файл. Устаревшее попадание может сохранить смещение без превью.
+
+Даже при замене A → D отпечаток HQS1 (56 байт) может совпасть. Для двух HQSNAP02 счётчик unchanged_count требует также совпадения SHA-256. Для двух HQSNAP01 он учитывает структуру, для разных версий равен нулю. Отдельно смотрите byte_verified_unchanged_count и unanalyzed_count. Только новые сигналы High дают код 2 в diff --strict. CRC32 выявляет случайные повреждения. Прежде чем доверять сохранённым хешам, проверьте источник снимков.
+
+Сравнивайте одинаковые ключ, радиус и упорядоченную выдачу на одном сервере. Разделяйте планирование и исполнение. При равномерных ключах GIN может сократить число проверок. На частом ключе прямой проход может выиграть даже при k = 7. Запуск работников зависит от плана и настроек. Полнота относится к сохранённым 64-битным ключам, исправному индексу и финальной проверке расстояния Хэмминга. Возможны коллизии хешей.
+
+В bench_vs_shannon гистограмма на 256 значений строится заново для окна 256 байт с шагом 128 при H ≥ 6,8. Скорость указана в МиБ/с. Доля окон и доля длины сегментов имеют разный смысл. Вставка 256 байт ASCII в 8 МиБ воспроизводимого шума на 128 смещениях дала 128 пересечений, 118 полных охватов и одно точное совпадение границ.
+
+Пять семейств, шесть вариантов. Проверяем хвост и младшие биты у PNG (каналы после приведения к 8 битам, включая сокращение с 16), несжатого BMP (8/24/32 бита), WAV PCM (8/16 бит, 1–8 каналов) и WebP VP8L. У JPEG и WebP VP8 проверяем только хвост. Пределы декодирования в 16 777 216 пикселей и анализа в 2 000 000 отсчётов на канал не ограничивают общую память процесса.
+
+Для восьми синтетических RGB-источников в PNG, BMP и VP8L тест с фиксированными seed дал 0/24, 9/24 и 24/24 сигналов при случайной замене 0%, 10% и 30% младших битов. Кодировки одного изображения связаны. Частота ошибок на реальных фото неизвестна.
+
+`cargo test --locked -p hq-stego --test stego_tests seeded_synthetic_rgb_detection_matrix -- --exact --nocapture`
+
+`cargo run --locked --release --example bench_vs_shannon`
 
 ## Структура репозитория (модульный 5-крейтовый Cargo Workspace)
 
@@ -168,17 +116,17 @@ cat stream.bin | ./target/release/hqs watch --out traffic.hqlog --alerts-only --
 pg_hqsphere/          # Нативное расширение PostgreSQL (PGXS C-шлюз, оператор &?, Dockerfile, META.json, сырые EXPLAIN)
 include/              # Автономный заголовок C ABI (hq_sphere.h)
 crates/
-├── hq-core/          # Чистое математическое ядро (1 зависимость: rayon) — 56 Б HQS1, O(1) X-Ray, 0% FN MIH/LSH, SimHash
-├── hq-stego/         # Pure-Rust стегоанализ 6 медиаформатов (PNG, WebP, BMP, WAV, JPEG: LSB + хвосты EOF)
+├── hq-core/          # Чистое математическое ядро (1 зависимость: rayon) — 56 Б HQS1, сводки потоков, MIH/LSH (64-bit keys), SimHash
+├── hq-stego/         # Пять семейств, шесть вариантов. Для JPEG и WebP VP8 проверяется только хвост.
 ├── hq-artifact/      # Портативные форматы .hqsnap и .hqlog, аудит (JSON/SARIF 2.1.0), алгебраический diff, SQL-экспорт, HQS3
-├── hq-ffi/           # Слой extern "C" (libhq_sphere.a) без аллокаций — питает pg_hqsphere и внешние биндинги
+├── hq-ffi/           # Статическая библиотека C ABI (libhq_sphere.a) с буферами вызывающего кода
 └── hqs-cli/          # Автономный CLI-бинарник (`hqs`)
 ```
 
 ### Экосистема ANYCRUDE HQ-Sphere
-- **[`ANYCRUDE/pg_hqsphere`](https://github.com/ANYCRUDE/pg_hqsphere)** — флагманское расширение PostgreSQL 14–18, 5-крейтовый Rust/C Workspace и готовые релизные бинарники `hqs` ([лендинг](https://anycrude.github.io/pg_hqsphere/)).
-- **[`ANYCRUDE/hqs-audit-action`](https://github.com/ANYCRUDE/hqs-audit-action)** — готовый GitHub Action (`@v1`) для аудита PR и артефактов на стеганографию/подмену с проверкой SHA-256 и выгрузкой SARIF 2.1.0 (~4 с в CI).
-- **[`ANYCRUDE/hq-inspector`](https://github.com/ANYCRUDE/hq-inspector)** — клиентский веб-инспектор (zero-backend, 100% локально в браузере) для `.hqsnap`, алгебраического diff `v1 → v2` и таймлайнов `.hqlog` ([открыть приложение](https://anycrude.github.io/hq-inspector/)).
+- **[`ANYCRUDE/pg_hqsphere`](https://github.com/ANYCRUDE/pg_hqsphere)** — Исходники PostgreSQL и Rust.
+- **[`ANYCRUDE/hqs-audit-action`](https://github.com/ANYCRUDE/hqs-audit-action)** — Action создаёт локальный файл SARIF 2.1.0. Загрузка требует отдельного шага и прав. Перед отправкой проверьте пути, позиции и тексты правил. SHA-256 из того же релиза проверяет архив и не подтверждает независимо его автора. Версия Action и тег CLI выбираются отдельно. Для Linux arm64 версия CLI по умолчанию — v0.2.1, для остальных платформ — v0.2.0. Для установки нужен опубликованный архив.
+- **[`ANYCRUDE/hq-inspector`](https://github.com/ANYCRUDE/hq-inspector)** — Inspector разбирает файлы в браузере. Страница запрашивает внешние шрифты. При отправке отчётов можно раскрыть имена файлов, размеры, отпечатки и сведения о сигналах.
 
 Подробная математика, замеры и дорожная карта: [HQ_SPHERE_SPEC.md](HQ_SPHERE_SPEC.md), [RESEARCH_LOG.md](RESEARCH_LOG.md), [ROADMAP.md](ROADMAP.md).
 
@@ -193,7 +141,7 @@ crates/
    - **`pg_hqsphere` Production Server License** — запуск расширения в закрытых кластерах PostgreSQL без раскрытия кода.
    - **`HQ-Sphere Core` OEM / SDK License** — встраивание движка (Rust / C ABI / CLI) в проприетарные DLP, EDR, SIEM-системы и другие БД.
 
-Все сторонние зависимости в `Cargo.toml` имеют пермиссивные лицензии (`MIT` / `Apache-2.0`).
+Перед распространением сверьте лицензии зависимостей с `Cargo.lock`. У трёх транзитивных пакетов в выражении лицензии присутствует `Unicode-3.0`.
 
 ---
 

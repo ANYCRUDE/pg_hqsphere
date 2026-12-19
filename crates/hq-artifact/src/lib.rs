@@ -2,6 +2,10 @@
 //! algebraic structural diffing, PostgreSQL export, document extractors, and compact `HQS3`
 //! SimHash CSR-MIH local search.
 
+mod atomic_write;
+mod codec;
+
+pub use codec::fingerprint_hex;
 pub mod extract;
 pub mod manifest;
 pub mod search;
@@ -19,9 +23,10 @@ pub use search::{
 };
 pub use snapshot::{
     audit_report_to_sarif, audit_snapshot, build_snapshot, crc32_ieee, decode_snapshot,
-    diff_snapshots, encode_snapshot, export_snapshot_jsonl, export_snapshot_pg_sql, load_snapshot,
-    save_snapshot, AuditFinding, AuditReport, DiffEntry, DiffKind, FindingKind, Severity, Snapshot,
-    SnapshotDiff, SnapshotEntry, SnapshotOptions, HQSNAP_MAGIC, HQSNAP_VERSION,
+    diff_snapshots, encode_snapshot, export_snapshot_jsonl, export_snapshot_pg_sql,
+    export_snapshot_pg_sql_with_sha256, load_snapshot, save_snapshot, try_encode_snapshot,
+    AuditFinding, AuditReport, DiffEntry, DiffKind, FindingKind, Severity, Snapshot, SnapshotDiff,
+    SnapshotEntry, SnapshotOptions, HQSNAP_MAGIC, HQSNAP_V1_MAGIC, HQSNAP_VERSION,
 };
 pub use streamlog::{
     export_stream_log_jsonl, export_stream_log_pg_sql, read_stream_log, source_tag_u32,

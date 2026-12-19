@@ -10,7 +10,7 @@ pub mod simhash;
 pub mod stream;
 
 use std::fmt;
-use std::io::{self, BufReader, Read};
+use std::io::{self, Read};
 
 pub use harmonics::{d_full, d_inv, energies, HarmonicEnergies, HarmonicsAccumulator};
 pub use index::{CellKey, LshMatch, QueryStats, SphericalLSHIndex, DEFAULT_CELL_SIZE};
@@ -25,7 +25,8 @@ pub use quaternion::{
 };
 pub use simhash::{fnv1a_64, hamming_distance, simhash_64};
 pub use stream::{
-    HQStreamAnalyzer, ScanReport, Segment, SegmentType, WindowMetrics, DEFAULT_WINDOW_SIZE,
+    HQStreamAnalyzer, ScanReport, ScanSummary, Segment, SegmentType, WindowMetrics,
+    DEFAULT_WINDOW_SIZE,
 };
 
 /// 4-byte magic header identifying an `HQFingerprint` v1 payload.
@@ -132,6 +133,10 @@ impl HQFingerprint {
 
     /// Invariant `L2` distance across `(E0, E1, E2)`.
     #[inline]
+    ///
+    /// Complementing all bits of every framed word preserves the energies.
+    /// Complementing only the original bytes of a partial word leaves its
+    /// padding unchanged, so arbitrary byte strings lack this guarantee.
     pub fn d_inv(&self, other: &Self) -> f32 {
         harmonics::d_inv(&self.harmonics, &other.harmonics)
     }
@@ -200,6 +205,8 @@ impl HQEngine {
     ///
     /// Data is framed into 8-byte Little-Endian `u64` words; any trailing
     /// partial block is right-padded with `0x00` bytes (Section 2.1).
+    /// Use this scalar path or [`Self::process_reader`] as a reference for
+    /// serialization. Fast kernels need not match the final bits of each float.
     pub fn process_bytes(bytes: &[u8]) -> HQFingerprint {
         let mut h_acc = HarmonicsAccumulator::new();
         let mut q_acc = QuaternionAccumulator::new();
@@ -243,8 +250,7 @@ impl HQEngine {
     ///
     /// Produces bit-identical results to [`HQEngine::process_bytes`] without
     /// loading the entire input into memory.
-    pub fn process_reader<R: Read>(reader: R) -> io::Result<(HQFingerprint, u64)> {
-        let mut reader = BufReader::with_capacity(64 * 1024, reader);
+    pub fn process_reader<R: Read>(mut reader: R) -> io::Result<(HQFingerprint, u64)> {
         let mut h_acc = HarmonicsAccumulator::new();
         let mut q_acc = QuaternionAccumulator::new();
 
@@ -254,7 +260,10 @@ impl HQEngine {
         let mut total_bytes = 0u64;
 
         loop {
-            let n = reader.read(&mut buf)?;
+            let n = match reader.read(&mut buf) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                result => result?,
+            };
             if n == 0 {
                 break;
             }

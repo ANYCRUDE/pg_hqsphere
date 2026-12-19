@@ -1,10 +1,11 @@
 [package]
 name = "hq-core"
-description = "HQ-Sphere mathematical core: 7+ GB/s 56-byte harmonic/quaternion fingerprinting, O(1) dipole-gated streaming X-Ray, and 0% FN MIH/LSH indexing"
+description = "Structural 56-byte HQS1 fingerprints, stream summaries and exact Hamming search over 64-bit keys"
 keywords = ["binary-analysis", "hamming", "phash", "simhash", "lsh"]
 categories = ["algorithms", "cryptography", "science"]
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true

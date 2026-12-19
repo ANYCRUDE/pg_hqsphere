@@ -15,7 +15,7 @@ const PARALLEL_CHUNK_WORDS: usize = PARALLEL_CHUNK_BYTES / 8;
 ///
 /// Over 64 words, even the smallest non-zero step norm `(1/32)^64 = 2^-320 ≈ 4.7e-97`
 /// remains over 200 orders of magnitude above `f64::MIN_POSITIVE`, and the maximum norm
-/// is `<= 1.0`, so normalizing once per 64 words is exact without per-word `sqrt`/`div`.
+/// is `<= 1.0`, so we can normalize per block. Floating-point evaluation order still affects rounding.
 const BLOCK_WORDS: usize = 64;
 
 const INV_32: f32 = 1.0 / 32.0;
@@ -266,7 +266,9 @@ pub fn process_bytes_fast_seq(bytes: &[u8]) -> HQFingerprint {
 }
 
 /// Multi-threaded parallel engine over 512 KB chunks using `rayon`, followed by
-/// deterministic left-to-right associative folding of harmonics and quaternions.
+/// deterministic left-to-right folding. Fixed chunk order is independent of worker count.
+/// The fast path accumulates partial sums in f32 and can differ from the scalar
+/// path in its least significant bits.
 pub fn process_bytes_parallel(bytes: &[u8]) -> HQFingerprint {
     if bytes.is_empty() {
         return PartialState::identity().finalize();

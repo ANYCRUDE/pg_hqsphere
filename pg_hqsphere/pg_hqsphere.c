@@ -2,7 +2,7 @@
  * pg_hqsphere — PostgreSQL extension for HQ-Sphere:
  *   - Exact 0% False-Negative Hamming / Perceptual-Hash Indexing (4x16-bit MIH + GIN)
  *   - 7+ GB/s 56-byte Binary Structural + Quaternion Fingerprinting (HQS1)
- *   - O(1)-RAM Dipole-Gated Streaming Entropy & Steganography X-Ray
+ *   - Dipole-gated streaming analysis and media inspection
  *
  * Dual-Licensed under GNU AGPL-3.0 or HQ-Sphere Commercial License.
  */
@@ -12,13 +12,20 @@
 #include "postgres.h"
 #include "fmgr.h"
 #include "funcapi.h"
+#include "catalog/pg_language.h"
+#include "catalog/pg_proc.h"
+#include "catalog/pg_operator_d.h"
+#include "catalog/pg_collation_d.h"
+#include "miscadmin.h"
 #include "catalog/pg_type.h"
+#include "mb/pg_wchar.h"
 #include "nodes/pg_list.h"
 #include "nodes/primnodes.h"
 #include "utils/array.h"
 #include "utils/builtins.h"
 #include "utils/fmgrprotos.h"
 #include "utils/selfuncs.h"
+#include "utils/syscache.h"
 
 #include "hq_sphere.h"
 
@@ -31,9 +38,11 @@ PG_FUNCTION_INFO_V1(pg_hq_delta_theta);
 PG_FUNCTION_INFO_V1(pg_hq_energies);
 PG_FUNCTION_INFO_V1(pg_hq_scan);
 PG_FUNCTION_INFO_V1(pg_hq_simhash);
+PG_FUNCTION_INFO_V1(pg_hq_simhash_v2);
 PG_FUNCTION_INFO_V1(pg_hq_hamming);
 PG_FUNCTION_INFO_V1(pg_hq_mih_tokens);
 PG_FUNCTION_INFO_V1(pg_hq_mih_probes);
+PG_FUNCTION_INFO_V1(pg_hq_mih_probes_tight);
 PG_FUNCTION_INFO_V1(pg_hq_mih_overlap);
 PG_FUNCTION_INFO_V1(pg_hq_mih_selectivity);
 PG_FUNCTION_INFO_V1(pg_hq_scan_media);
@@ -240,13 +249,63 @@ pg_hq_scan(PG_FUNCTION_ARGS)
     PG_RETURN_DATUM(HeapTupleGetDatum(tuple));
 }
 
-/* hq_simhash(input text) -> int8 */
+/* Keep 0.1.0 semantics until ALTER EXTENSION switches the SQL function.
+ * Replacing the shared library alone must not invalidate legacy index keys. */
 Datum
 pg_hq_simhash(PG_FUNCTION_ARGS)
 {
     text *input = PG_GETARG_TEXT_PP(0);
     uint64_t h = hq_simhash_utf8((const uint8_t *) VARDATA_ANY(input),
                                  (size_t) VARSIZE_ANY_EXHDR(input));
+
+    PG_FREE_IF_COPY(input, 0);
+    PG_RETURN_INT64((int64) h);
+}
+
+/* hq_simhash(input text) -> int8, version 0.2.0 and later */
+Datum
+pg_hq_simhash_v2(PG_FUNCTION_ARGS)
+{
+    text    *input = PG_GETARG_TEXT_PP(0);
+    int      enc = GetDatabaseEncoding();
+    uint64_t h;
+
+    if (enc == PG_UTF8)
+    {
+        h = hq_simhash_utf8((const uint8_t *) VARDATA_ANY(input),
+                            (size_t) VARSIZE_ANY_EXHDR(input));
+    }
+    else if (enc == PG_SQL_ASCII)
+    {
+        const uint8_t *raw = (const uint8_t *) VARDATA_ANY(input);
+        size_t         len = (size_t) VARSIZE_ANY_EXHDR(input);
+        size_t         i;
+
+        for (i = 0; i < len; i++)
+        {
+            if (raw[i] >= 0x80)
+            {
+                PG_FREE_IF_COPY(input, 0);
+                ereport(ERROR,
+                        (errcode(ERRCODE_CHARACTER_NOT_IN_REPERTOIRE),
+                         errmsg("hq_simhash cannot convert non-ASCII bytes in a SQL_ASCII database"),
+                         errhint("Use a UTF8 or explicit server encoding (such as LATIN1) so text can be normalized to UTF-8.")));
+            }
+        }
+        h = hq_simhash_utf8(raw, len);
+    }
+    else
+    {
+        char *cstr = text_to_cstring(input);
+        int   clen = (int) strlen(cstr);
+        char *utf8 = pg_server_to_any(cstr, clen, PG_UTF8);
+
+        h = hq_simhash_utf8((const uint8_t *) utf8, strlen(utf8));
+        if (utf8 != cstr)
+            pfree(utf8);
+        pfree(cstr);
+    }
+
     PG_FREE_IF_COPY(input, 0);
     PG_RETURN_INT64((int64) h);
 }
@@ -280,8 +339,8 @@ pg_hq_mih_tokens(PG_FUNCTION_ARGS)
 }
 
 /* hq_mih_probes(query int8, max_k int4) -> int4[] (Pigeonhole 0% FN GIN probes) */
-Datum
-pg_hq_mih_probes(PG_FUNCTION_ARGS)
+static Datum
+mih_probes(FunctionCallInfo fcinfo, bool tight)
 {
     uint64_t query = (uint64_t) PG_GETARG_INT64(0);
     int32 max_k = PG_GETARG_INT32(1);
@@ -301,9 +360,12 @@ pg_hq_mih_probes(PG_FUNCTION_ARGS)
                  errhint("For max_k >= 16, query directly with `WHERE hq_hamming(hash, query) <= max_k`.")));
     }
 
-    count = hq_mih_probe_count((uint32_t) max_k);
+    count = tight ? hq_mih_tight_probe_count((uint32_t) max_k) : hq_mih_probe_count((uint32_t) max_k);
     raw = (int32_t *) palloc(sizeof(int32_t) * count);
-    written = hq_mih_probes(query, (uint32_t) max_k, raw, count);
+    written = tight ? hq_mih_probes_tight(query, (uint32_t) max_k, raw, count)
+                    : hq_mih_probes(query, (uint32_t) max_k, raw, count);
+    if (written != count || count == 0)
+        elog(ERROR, "unexpected MIH probe count");
 
     elems = (Datum *) palloc(sizeof(Datum) * written);
     for (i = 0; i < written; i++)
@@ -316,43 +378,193 @@ pg_hq_mih_probes(PG_FUNCTION_ARGS)
     PG_RETURN_ARRAYTYPE_P(arr);
 }
 
+Datum
+pg_hq_mih_probes(PG_FUNCTION_ARGS)
+{
+    return mih_probes(fcinfo, false);
+}
+
+Datum
+pg_hq_mih_probes_tight(PG_FUNCTION_ARGS)
+{
+    return mih_probes(fcinfo, true);
+}
+
 /*
  * hq_mih_overlap(a int4[], b int4[]) -> boolean
- * Underlying implementation for the `&?` MIH probe operator (delegates to PG arrayoverlap).
+ * Fast direct int32 comparison for 1-D non-null MIH token/probe arrays,
+ * falling back to PostgreSQL's arrayoverlap for NULL-bearing or multi-dim arrays.
  */
 Datum
 pg_hq_mih_overlap(PG_FUNCTION_ARGS)
 {
+    ArrayType *arr_a = PG_GETARG_ARRAYTYPE_P(0);
+    ArrayType *arr_b = PG_GETARG_ARRAYTYPE_P(1);
+
+    if (!ARR_HASNULL(arr_a) && !ARR_HASNULL(arr_b)
+        && ARR_NDIM(arr_a) == 1 && ARR_NDIM(arr_b) == 1
+        && ARR_ELEMTYPE(arr_a) == INT4OID && ARR_ELEMTYPE(arr_b) == INT4OID
+        && (ARR_DIMS(arr_a)[0] == 4 || ARR_DIMS(arr_b)[0] == 4))
+    {
+        int    na = ARR_DIMS(arr_a)[0];
+        int    nb = ARR_DIMS(arr_b)[0];
+        int32 *a = (int32 *) ARR_DATA_PTR(arr_a);
+        int32 *b = (int32 *) ARR_DATA_PTR(arr_b);
+        bool   found = false;
+        int    i, j;
+
+        if (na > nb)
+        {
+            int32 *tmp_p = a;
+            int    tmp_n = na;
+            a = b;
+            na = nb;
+            b = tmp_p;
+            nb = tmp_n;
+        }
+
+        for (i = 0; i < na && !found; i++)
+        {
+            int32 needle = a[i];
+
+            CHECK_FOR_INTERRUPTS();
+            for (j = 0; j < nb; j++)
+            {
+                if (b[j] == needle)
+                {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        PG_FREE_IF_COPY(arr_a, 0);
+        PG_FREE_IF_COPY(arr_b, 1);
+        PG_RETURN_BOOL(found);
+    }
+
+    PG_FREE_IF_COPY(arr_a, 0);
+    PG_FREE_IF_COPY(arr_b, 1);
     return arrayoverlap(fcinfo);
 }
 
-/*
- * hq_mih_selectivity(root, operatorid, args, varRelid) -> float8
- *
- * Exact mathematical selectivity estimator for 4x16-bit tagged MIH probes:
- * each probe matches 1 / 65536 of uniform 64-bit hashes, so for M probes:
- *   P(match) = 1 - (1 - 1/65536)^M.
- *
- * Handles both:
- *   1. Constant-folded probe arrays (`hq_mih_probes(literal, k)` -> Const int4[])
- *   2. Parameterized prepared queries (`hq_mih_probes($1, k)` -> FuncExpr with Const max_k)
- */
+/* Compare the C symbol and module, independently of search_path and schema.
+ * A lookalike name or signature is not enough to identify a probe generator. */
+static bool
+is_mih_function(Node *node, Oid self_oid, const char *symbol, int nargs)
+{
+    FuncExpr   *expr;
+    HeapTuple   tuple;
+    Form_pg_proc proc;
+    Datum       src, bin;
+    bool        isnull;
+    bool        matched = false;
+
+    if (!IsA(node, FuncExpr))
+        return false;
+    expr = (FuncExpr *) node;
+    if (list_length(expr->args) != nargs)
+        return false;
+
+    tuple = SearchSysCache1(PROCOID, ObjectIdGetDatum(expr->funcid));
+    if (!HeapTupleIsValid(tuple))
+        return false;
+    proc = (Form_pg_proc) GETSTRUCT(tuple);
+    if (proc->prolang != ClanguageId || proc->prorettype != INT4ARRAYOID ||
+        proc->pronargs != nargs || proc->proargtypes.values[0] != INT8OID ||
+        (nargs == 2 && proc->proargtypes.values[1] != INT4OID))
+        goto done;
+
+    src = SysCacheGetAttr(PROCOID, tuple, Anum_pg_proc_prosrc, &isnull);
+    if (!isnull)
+    {
+        char *name = TextDatumGetCString(src);
+        bool same_symbol = strcmp(name, symbol) == 0;
+
+        pfree(name);
+        if (!same_symbol)
+            goto done;
+    }
+    else
+        goto done;
+
+    bin = SysCacheGetAttr(PROCOID, tuple, Anum_pg_proc_probin, &isnull);
+    if (!isnull)
+    {
+        HeapTuple self = SearchSysCache1(PROCOID, ObjectIdGetDatum(self_oid));
+
+        if (HeapTupleIsValid(self))
+        {
+            Datum self_bin = SysCacheGetAttr(PROCOID, self, Anum_pg_proc_probin, &isnull);
+
+            if (!isnull)
+                matched = DatumGetBool(DirectFunctionCall2Coll(texteq, C_COLLATION_OID, bin, self_bin));
+            ReleaseSysCache(self);
+        }
+    }
+done:
+    ReleaseSysCache(tuple);
+    return matched;
+}
+
+/* Count distinct valid tokens with a fixed 32 KiB bitmap. Iteration also
+ * handles NULL elements and unusual array lower bounds without copying them. */
+static double
+constant_probe_selectivity(ArrayType *arr)
+{
+    uint32 counts[4] = {0};
+    uint8 *seen = palloc0(4 * 65536 / 8);
+    ArrayIterator iter = array_create_iterator(arr, 0, NULL);
+    Datum elem;
+    bool isnull;
+    double miss = 1.0;
+    int i;
+
+    while (array_iterate(iter, &elem, &isnull))
+    {
+        uint32 token;
+        uint8 bit;
+
+        if (isnull)
+            continue;
+        token = DatumGetUInt32(elem);
+        if (token >= 4 * 65536)
+            continue;
+        bit = 1u << (token & 7);
+        if (!(seen[token >> 3] & bit))
+        {
+            seen[token >> 3] |= bit;
+            counts[token >> 16]++;
+        }
+    }
+    array_free_iterator(iter);
+    pfree(seen);
+    for (i = 0; i < 4; i++)
+        miss *= 1.0 - counts[i] / 65536.0;
+    return 1.0 - miss;
+}
+
+/* Tokens in one block are mutually exclusive. Independence is an estimate
+ * across blocks only. Actual selectivity depends on the hash distribution. */
 Datum
 pg_hq_mih_selectivity(PG_FUNCTION_ARGS)
 {
     PlannerInfo *root = (PlannerInfo *) PG_GETARG_POINTER(0);
-    List       *args = (List *) PG_GETARG_POINTER(2);
-    int         varRelid = PG_GETARG_INT32(3);
+    List *args = (List *) PG_GETARG_POINTER(2);
+    int varRelid = PG_GETARG_INT32(3);
+    Oid self = fcinfo->flinfo->fn_oid;
     VariableStatData vardata;
-    Node       *other;
-    bool        varonleft;
-    double      n_probes = -1.0;
-    double      sel;
+    Node *other;
+    bool varonleft;
+    bool tokens;
+    bool tight;
 
     if (!get_restriction_variable(root, args, varRelid, &vardata, &other, &varonleft))
-        PG_RETURN_FLOAT8(0.001);
-
+        goto fallback;
+    tokens = is_mih_function(vardata.var, self, "pg_hq_mih_tokens", 1);
     ReleaseVariableStats(vardata);
+    if (!tokens)
+        goto fallback;
 
     if (IsA(other, Const))
     {
@@ -360,48 +572,54 @@ pg_hq_mih_selectivity(PG_FUNCTION_ARGS)
 
         if (c->constisnull)
             PG_RETURN_FLOAT8(0.0);
-
         if (c->consttype == INT4ARRAYOID)
         {
             ArrayType *arr = DatumGetArrayTypeP(c->constvalue);
-            int        nitems = ArrayGetNItems(ARR_NDIM(arr), ARR_DIMS(arr));
+            double sel = constant_probe_selectivity(arr);
 
-            if (nitems <= 0)
-                PG_RETURN_FLOAT8(0.0);
-            n_probes = (double) nitems;
+            if ((Pointer) arr != DatumGetPointer(c->constvalue))
+                pfree(arr);
+            PG_RETURN_FLOAT8(sel);
         }
     }
-    else if (IsA(other, FuncExpr))
+    tight = is_mih_function(other, self, "pg_hq_mih_probes_tight", 2);
+    if (tight || is_mih_function(other, self, "pg_hq_mih_probes", 2))
     {
-        FuncExpr *fexpr = (FuncExpr *) other;
+        Node *second = (Node *) lsecond(((FuncExpr *) other)->args);
 
-        /* Parameterized hq_mih_probes($1, max_k): inspect 2nd argument if Const */
-        if (list_length(fexpr->args) == 2)
+        if (IsA(second, Const))
         {
-            Node *second = (Node *) lsecond(fexpr->args);
+            Const *radius = (Const *) second;
+            int32 k;
 
-            if (IsA(second, Const))
+            if (radius->constisnull)
+                PG_RETURN_FLOAT8(0.0);
+            k = DatumGetInt32(radius->constvalue);
+            if (k >= 0 && k <= 15)
             {
-                Const *k_const = (Const *) second;
+                double per_block = hq_mih_probe_count((uint32) k) / 4.0;
 
-                if (!k_const->constisnull && k_const->consttype == INT4OID)
+                double miss = 1.0 - per_block / 65536.0;
+
+                if (tight)
                 {
-                    int32 max_k = DatumGetInt32(k_const->constvalue);
+                    /* First k%4+1 blocks use q, the rest q-1. The stable
+                     * uniform count gives each ball size without enumeration. */
+                    int wide = k % 4 + 1;
+                    double smaller = k < 4 ? 0.0 : hq_mih_probe_count((uint32) (k - 4)) / 4.0;
 
-                    if (max_k >= 0 && max_k <= 15)
-                        n_probes = (double) hq_mih_probe_count((uint32_t) max_k);
+                    PG_RETURN_FLOAT8(1.0 - pow(miss, wide) * pow(1.0 - smaller / 65536.0, 4 - wide));
                 }
+                PG_RETURN_FLOAT8(1.0 - pow(miss, 4.0));
             }
         }
     }
 
-    if (n_probes <= 0.0)
-        sel = 0.001; /* Safe default (~k=4..7, 68 probes) */
-    else
-        sel = 1.0 - pow(1.0 - (1.0 / 65536.0), n_probes);
-
-    CLAMP_PROBABILITY(sel);
-    PG_RETURN_FLOAT8(sel);
+fallback:
+    /* arraycontsel dispatches on the built-in operator OID, not our &? OID. */
+    return DirectFunctionCall4(arraycontsel, PG_GETARG_DATUM(0),
+                               ObjectIdGetDatum(OID_ARRAY_OVERLAP_OP),
+                               PG_GETARG_DATUM(2), PG_GETARG_DATUM(3));
 }
 
 static const char *

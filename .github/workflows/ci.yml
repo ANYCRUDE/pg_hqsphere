@@ -2,71 +2,106 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, "release/**"]
   pull_request:
     branches: [master, main]
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        required: true
 
-env:
-  CARGO_TERM_COLOR: always
+permissions:
+  contents: read
 
 jobs:
   check:
-    name: Build, Test, Clippy & Docs (${{ matrix.os }})
+    name: Rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
         with:
-          components: rustfmt, clippy
-
-      - name: Cache Cargo registry & build
-        uses: Swatinem/rust-cache@v2
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Run clippy (all targets, deny warnings)
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: Run full test suite (deny warnings)
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - name: Install the release toolchain
+        run: rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy
+      - run: cargo +1.93.1 fmt --all -- --check
+      - run: cargo +1.93.1 clippy --locked --workspace --all-targets -- -D warnings
+      - name: Run workspace tests and doctests
         env:
           RUSTFLAGS: "-D warnings"
-        run: cargo test --workspace --all-targets
-
-      - name: Build rustdoc (deny warnings)
+        run: |
+          cargo +1.93.1 test --locked --workspace --all-targets
+          cargo +1.93.1 test --locked --workspace --doc
+      - name: Check documentation
         env:
           RUSTDOCFLAGS: "-D warnings"
-        run: cargo doc --workspace --no-deps
-
-  pg_hqsphere:
-    name: PostgreSQL 16 Extension (Docker & live PGXS tests)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build pg_hqsphere Docker image (PostgreSQL 16 + Rust staticlib + PGXS)
-        run: docker build -f pg_hqsphere/Dockerfile -t pg_hqsphere:ci .
-
-      - name: Run live PostgreSQL 16 end-to-end & 0% FN regression tests
+        run: cargo +1.93.1 doc --locked --workspace --no-deps
+      - name: Build release artifacts
+        run: cargo +1.93.1 build --locked --release --workspace
+      - name: Check the C header against the Rust static library
         run: |
-          docker run -d --name pg_hqs_ci -e POSTGRES_PASSWORD=postgres pg_hqsphere:ci
-          trap 'docker rm -f pg_hqs_ci >/dev/null 2>&1 || true' EXIT
-          for i in $(seq 1 45); do
-            if docker exec pg_hqs_ci pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-              break
+          if test -f crates/hq-ffi/tests/check_abi.sh; then
+            bash crates/hq-ffi/tests/check_abi.sh
+          else
+            # A manual build of an older tag can predate the full C test harness.
+            cat > target/release/check.c <<'C'
+          #include "hq_sphere.h"
+          int main(void) { return hq_hamming_u64(0, UINT64_MAX) != 64; }
+          C
+            libs=(-lpthread -ldl -lm)
+            if [[ $(uname -s) == Darwin ]]; then
+              libs+=(-framework CoreFoundation -framework Security)
+            fi
+            cc -std=c11 -Wall -Wextra -Werror -Iinclude target/release/check.c \
+              target/release/libhq_sphere.a "${libs[@]}" -o target/release/check
+            target/release/check
+          fi
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 check --locked --workspace --all-targets
+
+  postgres:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [14, 15, 16, 17, 18]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - name: Build PGXS with warnings as errors
+        run: docker build --build-arg PG_MAJOR=${{ matrix.pg }} -f pg_hqsphere/Dockerfile -t pg_hqsphere:ci .
+      - name: Test new installations, upgrades, encodings and Hamming results
+        run: |
+          set -euo pipefail
+          cid=$(docker run -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust \
+            -v "$PWD/pg_hqsphere:/checks:ro" pg_hqsphere:ci)
+          trap 'docker rm -fv "$cid" >/dev/null' EXIT
+          for _ in {1..90}; do
+            if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres; then
+              if test -f pg_hqsphere/tests/run.sh; then
+                docker exec -u postgres "$cid" bash /checks/tests/run.sh
+              else
+                # Historical tags only shipped the original SQL suite.
+                docker exec -u postgres "$cid" psql -X -v ON_ERROR_STOP=1 -f /checks/sql/test_pg_hqsphere.sql
+              fi
+              exit 0
             fi
             sleep 1
           done
-          docker exec -i -e PGPASSWORD=postgres pg_hqs_ci \
-            psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            < pg_hqsphere/sql/test_pg_hqsphere.sql
+          docker logs "$cid"
+          exit 1

@@ -14,19 +14,21 @@
 --      bidirectional EXCEPT 0% False-Negative verification.
 -- =============================================================================
 
+\set ON_ERROR_STOP on
 \timing on
 SHOW server_version;
 SHOW shared_buffers;
 SHOW work_mem;
 
 CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+CREATE SCHEMA hqs_benchmark;
+SET search_path = hqs_benchmark, public;
 
 -- =============================================================================
 -- PART A: 1,000,016 UNIFORM 64-BIT HASHES
 -- =============================================================================
 \echo '=== PART A: 1,000,016 UNIFORM 64-BIT HASHES ==='
 
-DROP TABLE IF EXISTS bench_uniform_1m;
 CREATE TABLE bench_uniform_1m (
     id   bigserial PRIMARY KEY,
     hash bigint NOT NULL
@@ -74,10 +76,10 @@ BEGIN
     FOREACH max_k IN ARRAY ARRAY[3, 7, 11] LOOP
         SELECT count(*) INTO hit_count
         FROM bench_uniform_1m
-        WHERE hq_hamming(hash, q) <= max_k;
+        WHERE bit_count((hash # q)::bit(64)) <= max_k;
 
         SELECT count(*) INTO miss_count FROM (
-            SELECT id FROM bench_uniform_1m WHERE hq_hamming(hash, q) <= max_k
+            SELECT id FROM bench_uniform_1m WHERE bit_count((hash # q)::bit(64)) <= max_k
             EXCEPT
             SELECT id FROM bench_uniform_1m
             WHERE hq_mih_tokens(hash) &? hq_mih_probes(q, max_k)
@@ -89,7 +91,7 @@ BEGIN
             WHERE hq_mih_tokens(hash) &? hq_mih_probes(q, max_k)
               AND hq_hamming(hash, q) <= max_k
             EXCEPT
-            SELECT id FROM bench_uniform_1m WHERE hq_hamming(hash, q) <= max_k
+            SELECT id FROM bench_uniform_1m WHERE bit_count((hash # q)::bit(64)) <= max_k
         ) diff2;
 
         IF miss_count <> 0 OR extra_count <> 0 THEN
@@ -100,15 +102,11 @@ BEGIN
 END $$;
 
 \echo '--- [A1] Uniform 1M: Seq Scan baseline (k = 7) ---'
-SET enable_bitmapscan = off;
-SET enable_indexscan = off;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
 FROM bench_uniform_1m
 WHERE hq_hamming(hash, 1234567890123456789) <= 7
 ORDER BY dist;
-RESET enable_bitmapscan;
-RESET enable_indexscan;
 
 \echo '--- [A2] Uniform 1M: GIN MIH &? (k = 3, 4 probes, default planner) ---'
 EXPLAIN (ANALYZE, BUFFERS)
@@ -138,7 +136,7 @@ EXPLAIN (ANALYZE, BUFFERS) EXECUTE q_uniform_k11(1234567890123456789);
 DEALLOCATE q_uniform_k11;
 RESET plan_cache_mode;
 
-\echo '--- [A5] Uniform 1M: Boundary check (k = 12, 2788 probes, default planner) ---'
+\echo '--- [A5] Uniform 1M: Original hq_mih_probes (k = 12, 2788 probes, default planner) ---'
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
 FROM bench_uniform_1m
@@ -146,12 +144,35 @@ WHERE hq_mih_tokens(hash) &? hq_mih_probes(1234567890123456789, 12)
   AND hq_hamming(hash, 1234567890123456789) <= 12
 ORDER BY dist;
 
+\echo '--- [A5b] Uniform 1M: hq_mih_probes_tight (0.2.1, k = 12, 1108 probes) ---'
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
+FROM bench_uniform_1m
+WHERE hq_mih_tokens(hash) &? hq_mih_probes_tight(1234567890123456789, 12)
+  AND hq_hamming(hash, 1234567890123456789) <= 12
+ORDER BY dist;
+
+-- Same-radius control for the crossover. Binding only q can produce a
+-- costly generic GIN plan for k=12. Compare with a separate direct query.
+PREPARE q_uniform_direct(bigint, int) AS
+SELECT id, hq_hamming(hash, $1) AS dist FROM bench_uniform_1m
+WHERE hq_hamming(hash, $1) <= $2 ORDER BY dist;
+PREPARE q_uniform_k12(bigint) AS
+SELECT id, hq_hamming(hash, $1) AS dist FROM bench_uniform_1m
+WHERE hq_mih_tokens(hash) &? hq_mih_probes($1, 12)
+  AND hq_hamming(hash, $1) <= 12 ORDER BY dist;
+SET plan_cache_mode = force_generic_plan;
+EXPLAIN (ANALYZE, BUFFERS) EXECUTE q_uniform_direct(1234567890123456789, 12);
+EXPLAIN (ANALYZE, BUFFERS) EXECUTE q_uniform_k12(1234567890123456789);
+RESET plan_cache_mode;
+DEALLOCATE q_uniform_direct;
+DEALLOCATE q_uniform_k12;
+
 -- =============================================================================
 -- PART B: 1,000,000 SKEWED / CLUSTERED MEDIA-LIKE HASHES
 -- =============================================================================
 \echo '=== PART B: 1,000,000 SKEWED / CLUSTERED MEDIA-LIKE HASHES ==='
 
-DROP TABLE IF EXISTS bench_skewed_1m;
 CREATE TABLE bench_skewed_1m (
     id   bigserial PRIMARY KEY,
     hash bigint NOT NULL
@@ -213,10 +234,10 @@ BEGIN
     FOREACH label IN ARRAY ARRAY['hot_cluster', 'long_tail'] LOOP
         q := CASE WHEN label = 'hot_cluster' THEN q_hot ELSE q_tail END;
         FOREACH max_k IN ARRAY ARRAY[3, 7] LOOP
-            SELECT count(*) INTO hit_c FROM bench_skewed_1m WHERE hq_hamming(hash, q) <= max_k;
+            SELECT count(*) INTO hit_c FROM bench_skewed_1m WHERE bit_count((hash # q)::bit(64)) <= max_k;
 
             SELECT count(*) INTO miss_c FROM (
-                SELECT id FROM bench_skewed_1m WHERE hq_hamming(hash, q) <= max_k
+                SELECT id FROM bench_skewed_1m WHERE bit_count((hash # q)::bit(64)) <= max_k
                 EXCEPT
                 SELECT id FROM bench_skewed_1m
                 WHERE hq_mih_tokens(hash) &? hq_mih_probes(q, max_k)
@@ -228,7 +249,7 @@ BEGIN
                 WHERE hq_mih_tokens(hash) &? hq_mih_probes(q, max_k)
                   AND hq_hamming(hash, q) <= max_k
                 EXCEPT
-                SELECT id FROM bench_skewed_1m WHERE hq_hamming(hash, q) <= max_k
+                SELECT id FROM bench_skewed_1m WHERE bit_count((hash # q)::bit(64)) <= max_k
             ) d2;
 
             IF miss_c <> 0 OR ext_c <> 0 THEN
@@ -244,15 +265,11 @@ SELECT (('x' || substr(md5('hot-cluster-1'), 1, 16))::bit(64))::bigint AS q_hot_
        (('x' || substr(md5('tail-unique-250000'), 1, 16))::bit(64))::bigint AS q_tail_literal \gset
 
 \echo '--- [B1] Skewed 1M: Seq Scan baseline (hot cluster, k = 7) ---'
-SET enable_bitmapscan = off;
-SET enable_indexscan = off;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, hq_hamming(hash, :q_hot_literal) AS dist
 FROM bench_skewed_1m
 WHERE hq_hamming(hash, :q_hot_literal) <= 7
 ORDER BY dist;
-RESET enable_bitmapscan;
-RESET enable_indexscan;
 
 \echo '--- [B2] Skewed 1M: GIN MIH &? (long-tail rare photo, k = 3) ---'
 EXPLAIN (ANALYZE, BUFFERS)
@@ -286,5 +303,7 @@ WHERE hq_mih_tokens(hash) &? hq_mih_probes(:q_hot_literal, 7)
   AND hq_hamming(hash, :q_hot_literal) <= 7
 ORDER BY dist;
 
-DROP TABLE bench_uniform_1m;
-DROP TABLE bench_skewed_1m;
+DROP TABLE hqs_benchmark.bench_uniform_1m;
+DROP TABLE hqs_benchmark.bench_skewed_1m;
+RESET search_path;
+DROP SCHEMA hqs_benchmark;

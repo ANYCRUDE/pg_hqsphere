@@ -2,20 +2,57 @@ name: Release Binaries
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to attach binaries to (e.g. v0.2.0)"
+        description: "Existing version tag, e.g. v0.2.1"
+        type: string
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      revision: ${{ steps.tag.outputs.revision }}
+      object: ${{ steps.tag.outputs.object }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: tag
+        name: Resolve a tag and peel an annotated tag to its commit
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          ref="refs/tags/$TAG"
+          revision=$(git rev-parse --verify "$ref^{commit}")
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$revision" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "object=$(git rev-parse --verify "$ref")" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      revision: ${{ needs.resolve.outputs.revision }}
+
   build:
-    name: Build hqs (${{ matrix.artifact }})
+    needs: resolve
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -23,40 +60,114 @@ jobs:
         include:
           - os: ubuntu-latest
             artifact: hqs-linux-x86_64
+          - os: ubuntu-24.04-arm
+            artifact: hqs-linux-arm64
           - os: macos-latest
             artifact: hqs-macos-arm64
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo registry & build
-        uses: Swatinem/rust-cache@v2
-
-      - name: Build release hqs binary
-        run: cargo build --release -p hqs-cli
-
-      - name: Package tarball and SHA-256 checksum
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.revision }}
+          persist-credentials: false
+      - name: Build the verified revision
+        env:
+          REVISION: ${{ needs.resolve.outputs.revision }}
         run: |
-          mkdir -p dist
-          cp target/release/hqs dist/hqs
-          chmod +x dist/hqs
-          tar -C dist -czf "${{ matrix.artifact }}.tar.gz" hqs
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "${{ matrix.artifact }}.tar.gz" > "${{ matrix.artifact }}.sha256"
-          else
-            shasum -a 256 "${{ matrix.artifact }}.tar.gz" > "${{ matrix.artifact }}.sha256"
-          fi
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          rustup toolchain install 1.93.1 --profile minimal
+          cargo +1.93.1 build --locked --release --workspace
+      - name: Check version and package hqs
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+          ARTIFACT: ${{ matrix.artifact }}
+        run: |
+          test "$(target/release/hqs --version)" = "hqs ${TAG#v}"
+          python3 - "$ARTIFACT" target/release/hqs <<'PY'
+          """Create a deterministic one-binary release archive and a portable SHA-256 file."""
 
-      - name: Upload artifact to GitHub Release
+          import gzip
+          import hashlib
+          import platform
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          name, binary = sys.argv[1:]
+          target = {
+              ("Linux", "x86_64"): "hqs-linux-x86_64",
+              ("Linux", "aarch64"): "hqs-linux-arm64",
+              ("Linux", "arm64"): "hqs-linux-arm64",
+              ("Darwin", "arm64"): "hqs-macos-arm64",
+          }
+          if target.get((platform.system(), platform.machine())) != name:
+              raise SystemExit("runner OS/architecture does not match the release asset")
+
+          dest = Path("dist")
+          dest.mkdir(exist_ok=True)
+          archive = dest / f"{name}.tar.gz"
+          with archive.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+              with tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+                  info = tarfile.TarInfo("hqs")
+                  info.size = Path(binary).stat().st_size
+                  info.mode = 0o755
+                  with open(binary, "rb") as source:
+                      tar.addfile(info, source)
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          (dest / f"{name}.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [resolve, verify, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hqs-*
+          path: dist
+          merge-multiple: true
+      - name: Verify assets and publish once
+        working-directory: dist
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          TAG_OBJECT: ${{ needs.resolve.outputs.object }}
         run: |
-          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release create "$TAG_NAME" --title "pg_hqsphere & HQ-Sphere Core $TAG_NAME" --generate-notes
+          set -euo pipefail
+          files=()
+          for name in hqs-linux-x86_64 hqs-linux-arm64 hqs-macos-arm64; do
+            # v0.2.0 shipped only the original two pairs. Preserve that set on dispatch.
+            if [[ "$TAG" == v0.2.0 && "$name" == hqs-linux-arm64 ]]; then continue; fi
+            test "$(sha256sum "$name.tar.gz")" = "$(cat "$name.sha256")"
+            test "$(tar -tzf "$name.tar.gz")" = hqs
+            files+=("$name.tar.gz" "$name.sha256")
+          done
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$TAG_OBJECT"
+          if assets=$(gh release view "$TAG" --json assets --jq '.assets[].name'); then
+            mkdir -p existing
+            missing=()
+            for file in "${files[@]}"; do
+              if grep -Fxq "$file" <<< "$assets"; then
+                gh release download "$TAG" --pattern "$file" --dir existing
+                cmp "existing/$file" "$file"
+              else
+                missing+=("$file")
+              fi
+            done
+            if (( ${#missing[@]} )); then
+              gh release upload "$TAG" "${missing[@]}"
+            fi
+          else
+            prerelease=false
+            if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+            gh release create "$TAG" --verify-tag --generate-notes --prerelease="$prerelease" \
+              --title "pg_hqsphere & HQ-Sphere Core $TAG" "${files[@]}"
           fi
-          gh release upload "$TAG_NAME" "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}.sha256" --clobber

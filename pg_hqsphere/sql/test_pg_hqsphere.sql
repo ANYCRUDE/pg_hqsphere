@@ -2,8 +2,9 @@
 \timing on
 \set ON_ERROR_STOP on
 
-DROP EXTENSION IF EXISTS pg_hqsphere CASCADE;
-CREATE EXTENSION pg_hqsphere;
+CREATE EXTENSION IF NOT EXISTS pg_hqsphere;
+CREATE SCHEMA hqs_regression;
+SET search_path = hqs_regression, public;
 
 -- =============================================================================
 -- 1. Binary Structural + Quaternion Fingerprinting (HQS1, 56 bytes)
@@ -200,7 +201,6 @@ END $$;
 -- =============================================================================
 -- 4. Exact 0% FN MIH + GIN Index on 100,000 Rows + EXPLAIN ANALYZE
 -- =============================================================================
-DROP TABLE IF EXISTS bench_hashes;
 CREATE TABLE bench_hashes (
     id   int PRIMARY KEY,
     hash bigint NOT NULL
@@ -280,16 +280,11 @@ END $$;
 -- 5. Live EXPLAIN (ANALYZE, BUFFERS) Benchmarks (100,016 rows, NO planner hints)
 -- =============================================================================
 \echo '--- BENCHMARK: Seq Scan (baseline, k = 3) ---'
-SET enable_bitmapscan = off;
-SET enable_indexscan = off;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, hq_hamming(hash, 1234567890123456789) AS dist
 FROM bench_hashes
 WHERE hq_hamming(hash, 1234567890123456789) <= 3
 ORDER BY dist;
-
-RESET enable_bitmapscan;
-RESET enable_indexscan;
 
 \echo '--- BENCHMARK: GIN MIH &? (k = 3, 4 probes, auto-plan) ---'
 EXPLAIN (ANALYZE, BUFFERS)
@@ -318,3 +313,29 @@ SET plan_cache_mode = force_generic_plan;
 EXPLAIN (ANALYZE, BUFFERS) EXECUTE mih_k11(1234567890123456789);
 DEALLOCATE mih_k11;
 RESET plan_cache_mode;
+
+DROP TABLE hqs_regression.bench_hashes;
+RESET search_path;
+DROP SCHEMA hqs_regression;
+
+-- Finalized stream summaries must preserve overlap, NULLs and the last partial word.
+DO $$
+DECLARE
+    r record;
+BEGIN
+    SELECT * INTO r FROM hq_scan(decode(repeat(repeat('00', 256) || repeat('41', 256), 10000), 'hex'), 32);
+    IF r.segment_count IS DISTINCT FROM 20000 OR r.noise_ratio IS DISTINCT FROM 0::float8
+        OR r.anomaly_count IS DISTINCT FROM 0 OR r.first_anomaly_offset IS NOT NULL
+        OR r.first_anomaly_len IS NOT NULL THEN
+        RAISE EXCEPTION 'Unexpected summary of alternating blocks: %', r;
+    END IF;
+    SELECT * INTO r FROM hq_scan('abc'::bytea, 2147483647);
+    IF r.segment_count IS DISTINCT FROM 1 OR r.anomaly_count IS DISTINCT FROM 0 THEN
+        RAISE EXCEPTION 'Unexpected partial word summary: %', r;
+    END IF;
+    SELECT * INTO r FROM hq_scan(''::bytea, 0);
+    IF r.segment_count IS DISTINCT FROM 0 OR r.noise_ratio IS DISTINCT FROM 0::float8 THEN
+        RAISE EXCEPTION 'Unexpected empty stream summary: %', r;
+    END IF;
+    RAISE NOTICE 'OK [Stream] 20000 alternating segments, partial word and empty input';
+END $$;

@@ -411,3 +411,338 @@ fn test_docx_extraction_and_directory_indexing() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn test_chunk_text_covers_all_non_whitespace_without_drops() {
+    // Known regression case from review: `secret` was previously dropped at overlap = 0.
+    let known = "0123456789012345678901234 secretmoreletters";
+    let chunks = chunk_text(known, 32, 0);
+    assert!(
+        chunks.iter().any(|(_, c)| c.contains("secret")),
+        "expected 'secret' to be covered in chunks, got: {chunks:?}"
+    );
+
+    let cases: &[(&str, usize, usize)] = &[
+        (known, 32, 0),
+        ("   leading whitespace short text", 32, 0),
+        (&"a".repeat(200), 32, 0),
+        (&"a".repeat(200), 32, 16),
+        (&"word ".repeat(300), 512, 128),
+        (&"word ".repeat(300), 32, 0),
+        (
+            "Кириллица и 中文字符 и 🚀🔥✨ эмодзи вперемешку с длиннымсловомбезпробеловдляпроверкиграниц и пробелами",
+            32,
+            0,
+        ),
+        (
+            "Кириллица и 中文字符 и 🚀🔥✨ эмодзи вперемешку с длиннымсловомбезпробеловдляпроверкиграниц и пробелами",
+            48,
+            12,
+        ),
+        ("01234567890123456789012345678901 23456789012345678901234567890123", 32, 0),
+    ];
+
+    for &(text, size, overlap) in cases {
+        let out = chunk_text(text, size, overlap);
+        assert!(!out.is_empty(), "expected non-empty chunks for {text:?}");
+        let mut covered = vec![false; text.len()];
+        for &(offset, slice) in &out {
+            let start = offset as usize;
+            let end = start + slice.len();
+            assert_eq!(
+                &text[start..end],
+                slice,
+                "chunk offset mismatch for size={size} overlap={overlap}"
+            );
+            for b in &mut covered[start..end] {
+                *b = true;
+            }
+        }
+        for (idx, ch) in text.char_indices() {
+            if !ch.is_whitespace() {
+                assert!(
+                    covered[idx],
+                    "dropped char {ch:?} at byte {idx} for size={size} overlap={overlap}: chunks={out:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn test_search_edge_cases_top_zero_empty_query_dups_and_relative_paths() {
+    let root = make_temp_dir("search_edges");
+    let docs = root.join("docs");
+    let moved_dir = root.join("moved");
+    fs::create_dir_all(&docs).unwrap();
+    fs::create_dir_all(&moved_dir).unwrap();
+
+    let text = "Deterministic harmonic quaternion search edge case document";
+    let file_path = docs.join("doc.txt");
+    fs::write(&file_path, text).unwrap();
+
+    let mut idx = LocalSearchIndex::new();
+    idx.index_directory(&docs).unwrap();
+    // Indexing twice must not produce duplicate hits for the same path.
+    idx.index_directory(&docs).unwrap();
+
+    let index_path = moved_dir.join("moved.hqs");
+    idx.save(&index_path).unwrap();
+    let loaded = LocalSearchIndex::load(&index_path).unwrap();
+
+    // Stored path is canonical absolute, so moving the index still resolves the real snippet.
+    let (hits, _) = loaded.search(text, 0, 10);
+    assert_eq!(hits.len(), 1);
+    assert!(PathBuf::from(&hits[0].path).is_absolute());
+    assert!(hits[0].snippet.contains("Deterministic harmonic"));
+
+    // `--top 0` and empty/whitespace queries must return zero hits.
+    assert!(loaded.search(text, 15, 0).0.is_empty());
+    assert!(loaded.search("", 15, 10).0.is_empty());
+    assert!(loaded.search("   \t\n ", 15, 10).0.is_empty());
+
+    // Deleted source file degrades gracefully (hit remains, snippet empty).
+    fs::remove_file(&file_path).unwrap();
+    let (after_del, _) = loaded.search(text, 0, 10);
+    assert_eq!(after_del.len(), 1);
+    assert!(after_del[0].snippet.is_empty());
+
+    // Legacy relative path stored in HQS3 must never read from CWD.
+    let mut rel_idx = LocalSearchIndex::new();
+    rel_idx.index_text("docs/a.txt", text);
+    rel_idx.rebuild_mih();
+    let rel_path = root.join("rel.hqs");
+    rel_idx.save(&rel_path).unwrap();
+    let reloaded_rel = LocalSearchIndex::load(&rel_path).unwrap();
+    let (rel_hits, _) = reloaded_rel.search(text, 0, 5);
+    assert_eq!(rel_hits.len(), 1);
+    assert!(
+        rel_hits[0].snippet.is_empty(),
+        "relative path in loaded HQS3 must not read from disk, got {:?}",
+        rel_hits[0].snippet
+    );
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn mismatched_or_redirected_sources_have_no_preview() {
+    let root = make_temp_dir("stale");
+    let doc = root.join("source.txt");
+    let text = "Привет, search. ".repeat(70);
+    fs::write(&doc, &text).unwrap();
+    let mut index = LocalSearchIndex::new();
+    index.index_directory(&root).unwrap();
+    let doc_ref = index.mih().entries().last().unwrap().1;
+    assert!(doc_ref.chunk_offset > 0);
+    assert!(!index.snippet_for(doc_ref).is_empty());
+    fs::write(&doc, "private ".repeat(384)).unwrap();
+    assert!(index.snippet_for(doc_ref).is_empty());
+    #[cfg(unix)]
+    {
+        fs::remove_file(&doc).unwrap();
+        fs::write(root.join("other.txt"), &text).unwrap();
+        std::os::unix::fs::symlink(root.join("other.txt"), &doc).unwrap();
+        assert!(index.snippet_for(doc_ref).is_empty());
+        assert!(index.text_for_doc(doc_ref.doc_id).is_none());
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn hqs3_batch_boundaries_preserve_entry_order_on_small_stacks() {
+    let dir = make_temp_dir("batch");
+    let path = dir.join("records.hqs");
+    let label = dir.join("test.txt");
+    let text = "alpha beta";
+    fs::write(&label, text).unwrap();
+    let label = label.to_str().unwrap().as_bytes();
+    for (count, unsorted) in [(4095u32, false), (4096, false), (4097, false), (4097, true)] {
+        let mut bytes = b"HQS3".to_vec();
+        bytes.extend(1u32.to_le_bytes());
+        bytes.extend((label.len() as u32).to_le_bytes());
+        bytes.extend(label);
+        bytes.extend(count.to_le_bytes());
+        for i in 0..count {
+            let offset = if i == 0 || i == 1 || (unsorted && i == count - 1) {
+                0
+            } else {
+                i
+            };
+            let hash = if i == 0 {
+                simhash_64(text)
+            } else {
+                u64::from(i)
+            };
+            bytes.extend(hash.to_le_bytes());
+            bytes.extend(0u32.to_le_bytes());
+            bytes.extend(offset.to_le_bytes());
+        }
+        fs::write(&path, &bytes).unwrap();
+        let input = path.clone();
+        let idx = std::thread::Builder::new()
+            .stack_size(64 * 1024)
+            .spawn(move || LocalSearchIndex::load(&input).unwrap())
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(idx.chunk_count(), count as usize);
+        assert_eq!(
+            idx.snippet_for(hq_artifact::DocRef {
+                doc_id: 0,
+                chunk_offset: 0
+            }),
+            text
+        );
+        assert_eq!(
+            idx.snippet_for(hq_artifact::DocRef {
+                doc_id: 0,
+                chunk_offset: 1
+            }),
+            ""
+        );
+        idx.save(&path).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        bytes.pop();
+        fs::write(&path, &bytes).unwrap();
+        assert!(LocalSearchIndex::load(&path).is_err());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn mih_owned_entries_keep_allocation_and_support_inserts() {
+    let entries: Vec<_> = (0..4097u64).map(|i| (i, i)).collect();
+    let allocation = entries.as_ptr();
+    let mut idx = MultiIndexHamming::try_from_entries(entries).unwrap();
+    assert_eq!(idx.entries().as_ptr(), allocation);
+    idx.insert_batch([(0, 10000)]);
+    assert_eq!(idx.query_hamming(0, 0).len(), 2);
+    assert!(MultiIndexHamming::<u64>::try_from_entries(Vec::new())
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn disk_previews_replay_chunk_boundaries_with_custom_sizes() {
+    let dir = make_temp_dir("preview_bounds");
+    let file = dir.join("unicode.txt");
+    let text = format!(
+        "{}\u{2003}{}",
+        "я😀 ".repeat(731),
+        "東京 café alpha β ".repeat(205)
+    );
+    fs::write(&file, &text).unwrap();
+    for (size, overlap) in [(32, 0), (63, 12), (512, 128), (usize::MAX, 0)] {
+        let mut idx = LocalSearchIndex::with_config(size, overlap);
+        idx.index_text(file.to_string_lossy(), &text);
+        let chunks = chunk_text(&text, size, overlap);
+        for (offset, chunk) in chunks.iter().step_by(7) {
+            let doc = hq_artifact::DocRef {
+                doc_id: 0,
+                chunk_offset: *offset,
+            };
+            assert_eq!(
+                idx.snippet_for(doc),
+                hq_artifact::search::format_snippet(chunk)
+            );
+        }
+    }
+    let mut idx = LocalSearchIndex::with_config(32, 0);
+    let suffix = "b".repeat(20);
+    let prefix = "a".repeat(28);
+    let original = format!("{prefix} {suffix}");
+    fs::write(&file, &original).unwrap();
+    idx.index_text(file.to_string_lossy(), &original);
+    let doc = hq_artifact::DocRef {
+        doc_id: 0,
+        chunk_offset: 29,
+    };
+    assert_eq!(idx.snippet_for(doc), suffix);
+    fs::write(&file, format!("{prefix}x{suffix}")).unwrap();
+    assert!(idx.snippet_for(doc).is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn prefix_preview_and_full_index_have_different_read_boundaries() {
+    use hq_artifact::extract::extract_text_from_file;
+    let dir = make_temp_dir("preview_prefix");
+    let file = dir.join("sample.txt");
+    let original = "a".repeat(512) + &"b".repeat(5000);
+    fs::write(&file, &original).unwrap();
+    let mut idx = LocalSearchIndex::new();
+    idx.index_text(file.to_string_lossy(), &original);
+    let q = "a".repeat(512);
+    let expected = hq_artifact::search::format_snippet(&q);
+    for byte in [0, 0xff] {
+        let mut data = original.as_bytes().to_vec();
+        *data.last_mut().unwrap() = byte;
+        fs::write(&file, data).unwrap();
+        let (hits, _) = idx.search(&q, 0, 1);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].chunk_offset, 0);
+        assert_eq!(hits[0].snippet, expected);
+        assert!(extract_text_from_file(&file, &hq_core::HQStreamAnalyzer::default()).is_none());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn streaming_chunks_preserve_hqs3_offsets_and_unicode_boundaries() {
+    // Independent character-index oracle for the original HQS3 window rules.
+    fn reference(s: &str, width: usize, overlap: usize) -> Vec<(u32, &str)> {
+        let w = width.max(32);
+        let skip = overlap.min(w / 2);
+        let chars: Vec<_> = s.char_indices().collect();
+        let mut result = Vec::new();
+        let mut start = 0;
+        while start < chars.len() {
+            let mut end = start.saturating_add(w).min(chars.len());
+            if end < chars.len() {
+                if let Some(cut) = (start + w * 3 / 4 + 1..=end)
+                    .rev()
+                    .find(|&i| chars[i].1.is_whitespace())
+                {
+                    end = cut;
+                }
+            }
+            let (a, b) = (chars[start].0, chars.get(end).map_or(s.len(), |x| x.0));
+            let fragment = s[a..b].trim();
+            if !fragment.is_empty() {
+                result.push(((b - s[a..b].trim_start().len()) as u32, fragment));
+            }
+            if end == chars.len() {
+                break;
+            }
+            start = end - skip;
+        }
+        result
+    }
+    let mut seed = 123_u32;
+    let alphabet = [
+        'a', 'я', '界', '🦀', 'é', '\n', '\t', '\u{2003}', ' ', '\u{301}',
+    ];
+    let varied: String = (0..4100)
+        .map(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            alphabet[(seed as usize >> 8) % alphabet.len()]
+        })
+        .collect();
+    for text in [
+        varied,
+        "Ж".repeat(2113),
+        "🌎 ".repeat(1025),
+        " ".repeat(600) + "文",
+        "a".repeat(97) + " " + &"x".repeat(400),
+    ] {
+        for width in [0, 32, 33, 34, 35, 64, 129, 512, usize::MAX] {
+            for overlap in [0, 1, 16, 32, 128, usize::MAX] {
+                assert_eq!(
+                    chunk_text(&text, width, overlap),
+                    reference(&text, width, overlap)
+                );
+            }
+        }
+    }
+}

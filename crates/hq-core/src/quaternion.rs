@@ -114,7 +114,8 @@ impl QuaternionAccumulator {
 
 /// Angular divergence `delta_theta` in degrees between two unit quaternions (`[0, 180]`).
 ///
-/// Treats `Q` and `-Q` as identical rotations (`dot.abs()`).
+/// Treats a quaternion and its negative as the same rotation. A zero-norm
+/// input returns zero by convention and does not define a rotation.
 #[inline]
 pub fn delta_theta(qa: &[f32; 4], qb: &[f32; 4]) -> f32 {
     let na = (qa[0] as f64 * qa[0] as f64

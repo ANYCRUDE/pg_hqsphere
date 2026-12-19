@@ -1,0 +1,13 @@
+{
+  "root_label": "unit",
+  "files_scanned": 1,
+  "files_total": 1,
+  "total_bytes": 15,
+  "analyzed_bytes": 15,
+  "files_skipped": 0,
+  "skipped_files": [],
+  "complete": true,
+  "high_count": 0,
+  "medium_count": 0,
+  "findings": []
+}

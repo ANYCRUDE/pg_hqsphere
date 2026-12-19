@@ -310,3 +310,75 @@ fn test_jpeg_trailing_detection_and_flat_png_no_false_positive() {
     assert!(r_flat.is_flat_synthetic);
     assert!(!r_flat.lsb_suspicious);
 }
+
+#[test]
+fn lossy_webp_reports_dimensions_and_trailer_without_spatial_lsb() {
+    // A 2 x 1 black PPM encoded locally with cwebp -q 75.
+    let mut data = vec![
+        0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38,
+        0x20, 0x18, 0x00, 0x00, 0x00, 0x30, 0x01, 0x00, 0x9d, 0x01, 0x2a, 0x02, 0x00, 0x01, 0x00,
+        0x02, 0x00, 0x34, 0x25, 0xa4, 0x00, 0x03, 0x70, 0x00, 0xfe, 0xfb, 0xfd, 0x50, 0x00,
+    ];
+    for trailer in [0, 17] {
+        data.resize(44 + trailer, 2);
+        let report = scan_media_bytes(&data);
+        assert_eq!(report.format, MediaFormat::WebpLossy);
+        assert_eq!((report.width, report.height), (2, 1));
+        assert!(!report.lsb_applicable && !report.lsb_suspicious);
+        assert_eq!(report.trailing_bytes, trailer as u64);
+    }
+}
+
+#[test]
+fn seeded_synthetic_rgb_detection_matrix() {
+    // These encodings all originate from the same synthetic source per seed.
+    // Record the lower-payload cases, but only require the calibrated 30% case.
+    const N: u64 = 8;
+    let mut alarms = [0; 3];
+    for seed in 0..N {
+        let rgb = make_natural_rgb(192, 192, 0x4100 + seed);
+        for (i, rate) in [0.0, 0.1, 0.3].into_iter().enumerate() {
+            let pixels = if i == 0 {
+                rgb.clone()
+            } else {
+                embed_lsb(rgb.clone(), rate, false, 0xb200 + seed)
+            };
+            for encoded in [
+                encode_png_rgb(192, 192, &pixels),
+                encode_bmp_24(192, 192, &pixels),
+                encode_webp_lossless_rgb(192, 192, &pixels),
+            ] {
+                let report = scan_media_bytes(&encoded);
+                assert!(report.lsb_applicable);
+                assert_eq!(report.trailing_bytes, 0);
+                alarms[i] += u64::from(report.lsb_suspicious);
+            }
+        }
+    }
+    eprintln!("synthetic RGB ({N} seeds x 3 lossless formats per rate), alarms at 0%, 10%, 30% = {alarms:?}");
+    assert_eq!(alarms[0], 0);
+    assert_eq!(alarms[2], N * 3);
+}
+
+#[test]
+fn pixel_and_pcm_limits() {
+    let mut bmp = encode_bmp_24(32, 32, &vec![128; 32 * 32 * 3]);
+    bmp[18..22].copy_from_slice(&4097u32.to_le_bytes());
+    bmp[22..26].copy_from_slice(&4096u32.to_le_bytes());
+    // Truncation alone also suppresses LSB. Only the over-limit path
+    // recognises this trailer at the BMP header's declared file size.
+    bmp.push(0);
+    let report = scan_media_bytes(&bmp);
+    assert!(!report.lsb_applicable);
+    assert_eq!(report.trailing_bytes, 1);
+    let mut samples = vec![123; hq_stego::MAX_WAV_SAMPLES_PER_CHANNEL];
+    let at_limit = scan_media_bytes(&encode_wav_16bit_mono(44100, &samples));
+    assert!(at_limit.lsb_applicable);
+    // Including this alternating tail would change the flat-signal verdict.
+    assert!(at_limit.is_flat_synthetic);
+    samples.extend([0, 1024].repeat(200_000));
+    let mut wav = encode_wav_16bit_mono(44100, &samples);
+    assert_eq!(at_limit, scan_media_bytes(&wav));
+    wav[34] = 24;
+    assert!(!scan_media_bytes(&wav).lsb_applicable);
+}

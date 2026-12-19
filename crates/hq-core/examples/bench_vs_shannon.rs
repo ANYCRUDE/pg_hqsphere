@@ -116,17 +116,17 @@ fn bench_workload(name: &str, data: &[u8]) {
 
     let speedup = sh_secs / hq_secs;
     println!(
-        "{:<26} | {:>6.1} MB/s ({:>5.1}% noise, anom={}) | {:>6.1} MB/s ({:>5.1}% noise, non={:<4}) | {:>5.2}x",
+        "{:<26} | {:>6.1} MiB/s ({:>5.1}% noise bytes, anom={}) | {:>6.1} MiB/s ({:>5.1}% noise windows, non={:<4}) | {:>5.2}x",
         name, hq_mbs, hq_noise_pct, hq_anomalies, sh_mbs, sh_noise_pct, sh_non_noise, speedup
     );
 }
 
 fn main() {
-    println!("HQ-Sphere vs Classic 256-Byte Sliding-Window Shannon Entropy (H >= 6.8 bits/B)");
+    println!("HQ-Sphere vs Shannon recomputed per 256 B window, stride 128 B, 256 bins (H >= 6.8 bits/B)");
     println!("{}", "=".repeat(110));
     println!(
         "{:<26} | {:<36} | {:<38} | Speedup",
-        "Workload", "HQ-Sphere Stream (O(1) RAM)", "Shannon Entropy (256-bin hist)"
+        "Workload", "HQ-Sphere Stream (full report)", "Shannon Entropy (256-bin hist)"
     );
     println!("{}", "-".repeat(110));
 
@@ -149,15 +149,28 @@ fn main() {
     let lock_2mb = fill_cargo_lock_style(2 * 1024 * 1024);
     bench_workload("Cargo.lock + Hex (2 MiB)", &lock_2mb);
 
-    // Confirm exact stego localization
     let report = HQStreamAnalyzer::default().scan_bytes(&stego_8mb);
-    let caught = report.segments.iter().any(|s| {
-        s.kind == SegmentType::AsciiText
-            && s.start_byte <= insert_at as u64
-            && s.end_byte >= (insert_at + 256) as u64
-    });
-    println!("{}", "=".repeat(110));
-    println!("Stego 256 B exact byte-range localization by HQ-Sphere: {caught}");
+    let start = insert_at as u64;
+    let end = start + 256;
+    let ranges: Vec<_> = report
+        .segments
+        .iter()
+        .filter(|s| s.kind == SegmentType::AsciiText)
+        .map(|s| (s.start_byte, s.end_byte))
+        .collect();
+    let mut counts = [0; 3];
+    for &(a, b) in &ranges {
+        for (i, ok) in localization(a, b, start, end).into_iter().enumerate() {
+            counts[i] += usize::from(ok);
+        }
+    }
+    println!(
+        "true=[{start},{end}) ASCII={ranges:?} signals={} intersect={} cover={} exact={}",
+        ranges.len(),
+        counts[0],
+        counts[1],
+        counts[2]
+    );
 
     // Parallel 56-byte structural fingerprint throughput on 64 MiB
     let fp_buf = fill_noise(64 * 1024 * 1024, 0xDEAD_BEEF_CAFE_0001);
@@ -171,4 +184,16 @@ fn main() {
         fp.c0(),
         fp.energies().e1
     );
+}
+
+fn localization(a: u64, b: u64, s: u64, e: u64) -> [bool; 3] {
+    [a < e && b > s, a <= s && b >= e, a == s && b == e]
+}
+
+#[test]
+fn half_open_intervals() {
+    assert_eq!(localization(0, 128, 128, 384), [false; 3]);
+    assert_eq!(localization(384, 512, 128, 384), [false; 3]);
+    assert_eq!(localization(0, 384, 128, 384), [true, true, false]);
+    assert_eq!(localization(128, 384, 128, 384), [true; 3]);
 }

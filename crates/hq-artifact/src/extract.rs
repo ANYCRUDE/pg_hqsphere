@@ -42,45 +42,38 @@ pub fn is_supported_extension(path: &Path) -> bool {
 ///
 /// Returns `None` if the file is unsupported, oversized, unreadable, binary garbage, or contains no text.
 pub fn extract_text_from_file(path: &Path, analyzer: &HQStreamAnalyzer) -> Option<String> {
-    let ext = file_extension_lower(path);
-    if !PLAIN_TEXT_EXTENSIONS.contains(&ext.as_str())
-        && !RICH_DOC_EXTENSIONS.contains(&ext.as_str())
-    {
-        return None;
-    }
+    try_extract_text(path, analyzer).ok().flatten()
+}
 
-    let meta = fs::metadata(path).ok()?;
-    if meta.len() == 0 || meta.len() > MAX_INDEX_FILE_BYTES {
-        return None;
+// Crawlers must distinguish unreadable input from deliberately skipped content.
+pub(crate) fn try_extract_text(
+    path: &Path,
+    analyzer: &HQStreamAnalyzer,
+) -> std::io::Result<Option<String>> {
+    if !is_supported_extension(path) {
+        return Ok(None);
     }
-
-    match ext.as_str() {
-        "docx" => {
-            let bytes = fs::read(path).ok()?;
-            extract_docx_bytes(&bytes)
-        }
-        "pdf" => {
-            let bytes = fs::read(path).ok()?;
-            extract_pdf_bytes(&bytes)
-        }
-        "rtf" | "doc" => extract_rtf_or_doc(path, &ext),
-        _ => {
-            let bytes = fs::read(path).ok()?;
-            if is_binary_or_garbage(&bytes, analyzer) {
-                return None;
-            }
-            let text = String::from_utf8(bytes).ok()?;
-            if text.trim().is_empty() {
-                None
-            } else {
-                Some(text)
-            }
-        }
+    let len = fs::metadata(path)?.len();
+    if len > MAX_INDEX_FILE_BYTES {
+        return Ok(None);
     }
+    let bytes = fs::read(path)?;
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    Ok(match file_extension_lower(path).as_str() {
+        "docx" => extract_docx_bytes(&bytes),
+        "pdf" => extract_pdf_bytes(&bytes),
+        ext @ ("rtf" | "doc") => extract_rtf_or_doc(path, ext, &bytes),
+        _ if is_binary_or_garbage(&bytes, analyzer) => None,
+        _ => String::from_utf8(bytes)
+            .ok()
+            .filter(|text| !text.trim().is_empty()),
+    })
 }
 
 /// Uses UTF-8 validation and [`HQStreamAnalyzer`] to reject binary/zero-padded files.
-fn is_binary_or_garbage(bytes: &[u8], analyzer: &HQStreamAnalyzer) -> bool {
+pub(crate) fn is_binary_or_garbage(bytes: &[u8], analyzer: &HQStreamAnalyzer) -> bool {
     if bytes.is_empty() || bytes.contains(&0) {
         return true;
     }
@@ -233,12 +226,12 @@ pub fn extract_pdf_bytes(bytes: &[u8]) -> Option<String> {
 
 /// Extracts text from `.rtf` and legacy `.doc` files (using macOS `textutil` when available,
 /// with a lightweight pure-Rust fallback for `.rtf`).
-fn extract_rtf_or_doc(path: &Path, ext: &str) -> Option<String> {
+fn extract_rtf_or_doc(_path: &Path, ext: &str, bytes: &[u8]) -> Option<String> {
     #[cfg(target_os = "macos")]
     {
         if let Ok(output) = Command::new("textutil")
             .args(["-convert", "txt", "-stdout"])
-            .arg(path)
+            .arg(_path)
             .output()
         {
             if output.status.success() {
@@ -252,8 +245,8 @@ fn extract_rtf_or_doc(path: &Path, ext: &str) -> Option<String> {
     }
 
     if ext == "rtf" {
-        let raw = fs::read_to_string(path).ok()?;
-        let stripped = strip_rtf_basic(&raw);
+        let raw = std::str::from_utf8(bytes).ok()?;
+        let stripped = strip_rtf_basic(raw);
         if !stripped.trim().is_empty() {
             return Some(stripped);
         }

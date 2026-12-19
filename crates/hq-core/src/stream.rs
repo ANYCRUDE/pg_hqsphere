@@ -2,25 +2,17 @@
 
 use std::collections::VecDeque;
 use std::fmt;
-use std::io::{self, BufReader, Cursor, Read};
+use std::io::{self, Cursor, Read};
 
-use crate::projection::{project_u64, HQPoint};
+use crate::projection::{project_stream_point, HQPoint, StreamPoint};
 
 /// Default sliding window size in 64-bit words (`32 * 8 = 256` bytes).
 pub const DEFAULT_WINDOW_SIZE: usize = 32;
 
-/// Calibrated dipole-gate threshold on `|mean_w|` for `EncryptedOrCompressed`.
-///
-/// Evaluated over a bounded 13-window (`~224` independent `u64` words) local context of
-/// core-noise candidate windows (`std(w) ≈ 0.0084` -> `5.3σ` at `0.045`). Suppresses
-/// finite-sample variance and DEFLATE Huffman jitter while cleanly rejecting multilingual
-/// UTF-8 (Cyrillic, CJK, Arabic, European Latin-extended: DE/FR/PL/CS/ES/TR/VI), UTF-16,
-/// and dense ASCII/hex (`Cargo.lock`, JSON).
+/// Gate on the absolute average density of core-noise candidates in the local context.
 const DIPOLE_GATE_W: f32 = 0.060;
 
-/// Calibrated dipole-gate threshold on coherent dipole energy `E1 = dx^2 + dy^2 + dw^2`
-/// for `EncryptedOrCompressed` (`> 5σ` above uniform 13-window `chi^2_3` noise `E1 ≈ 0.0002`,
-/// preserving DEFLATE/gzip recall while rejecting European diacritic UTF-8 at `E1 >= 0.0027`).
+/// Gate on the squared norm of their mean dipole.
 const DIPOLE_GATE_E1: f32 = 0.0024;
 
 /// Half-width (in sliding windows) of the bounded streaming context buffer (`2 * 6 + 1 = 13`
@@ -36,8 +28,8 @@ pub enum SegmentType {
     /// `mean_y >= 0.20 && mean_w < 0.0 && mean_r3d >= 0.25`.
     AsciiText,
     /// High-entropy encrypted, compressed, or random data collapsed in the sphere core
-    /// and passing the dipole gate (`mean_r3d <= 0.26 && |mean_y| < 0.15 && mean_cos_theta < -0.30`
-    /// with collapsed local dipole `|mean_w| < DIPOLE_GATE_W && window_e1 < DIPOLE_GATE_E1`).
+    /// and passing the dipole gate (`mean_r3d <= 0.27 && |mean_y| < 0.15 && mean_cos_theta < -0.18`
+    /// with context-averaged dipole `|mean_w| < DIPOLE_GATE_W && window_e1 < DIPOLE_GATE_E1`).
     EncryptedOrCompressed,
     /// UTF-8 Cyrillic text or dense lowercase ASCII / hex-heavy text (`Cargo.lock`, Markdown):
     /// `mean_w <= -0.05 && mean_r3d <= 0.32 && |mean_z| < 0.25`.
@@ -101,19 +93,51 @@ impl Segment {
     }
 }
 
-/// Full output of a streaming scan.
+/// Compact statistics from finalized segments, without retaining the segments.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ScanSummary {
+    /// Input length before zero-padding the final word.
+    pub total_bytes: u64,
+    /// Effective window size in 64-bit words.
+    pub window_size: usize,
+    /// Sum of merged span lengths. Overlap counts once per span.
+    pub classified_bytes: u64,
+    /// Noise span lengths divided by classified bytes, or zero for empty input.
+    pub noise_ratio: f64,
+    /// Count after transition cleanup and merging.
+    pub segment_count: usize,
+    /// Count of embedded text/code segments if the final noise share exceeds 80%.
+    pub anomaly_count: usize,
+    /// Byte offset of the first anomaly, if any.
+    pub first_anomaly_offset: Option<u64>,
+    /// Length of the first anomaly, or zero if absent.
+    pub first_anomaly_len: u64,
+}
+
+const ANOMALY_THRESHOLD: f64 = 0.80;
+
+fn is_anomaly_candidate(kind: SegmentType) -> bool {
+    matches!(
+        kind,
+        SegmentType::AsciiText | SegmentType::Utf8OrDenseText | SegmentType::StructuredOrCode
+    )
+}
+
+/// Full output of a streaming scan. Retains one record per merged segment.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScanReport {
     /// Total number of bytes read from the stream.
     pub total_bytes: u64,
     /// Sliding window size in 64-bit words used during the scan.
     pub window_size: usize,
-    /// Merged segments covering the stream.
+    /// Merged segments covering the stream. Neighboring spans may overlap.
     pub segments: Vec<Segment>,
 }
 
 impl ScanReport {
     /// Fraction of classified segment bytes labeled [`SegmentType::EncryptedOrCompressed`] in `[0.0, 1.0]`.
+    /// The denominator is the sum of merged segment lengths, not the input length.
+    /// Neighboring segments of different kinds can overlap.
     pub fn noise_ratio(&self) -> f64 {
         let total_seg_bytes: u64 = self.segments.iter().map(Segment::len).sum();
         if total_seg_bytes == 0 {
@@ -131,25 +155,19 @@ impl ScanReport {
     /// Returns embedded `AsciiText`, `Utf8OrDenseText`, or `StructuredOrCode` segments when the
     /// stream consists of `> 80%` high-entropy noise (`EncryptedOrCompressed`).
     pub fn anomalies(&self) -> Vec<&Segment> {
-        if self.noise_ratio() <= 0.80 {
+        if self.noise_ratio() <= ANOMALY_THRESHOLD {
             return Vec::new();
         }
         self.segments
             .iter()
-            .filter(|s| {
-                matches!(
-                    s.kind,
-                    SegmentType::AsciiText
-                        | SegmentType::Utf8OrDenseText
-                        | SegmentType::StructuredOrCode
-                )
-            })
+            .filter(|s| is_anomaly_candidate(s.kind))
             .collect()
     }
 
     /// Returns `true` if an anomaly was detected (`> 80%` noise containing text/code).
     pub fn has_anomaly(&self) -> bool {
-        !self.anomalies().is_empty()
+        self.noise_ratio() > ANOMALY_THRESHOLD
+            && self.segments.iter().any(|s| is_anomaly_candidate(s.kind))
     }
 }
 
@@ -204,6 +222,10 @@ impl HQStreamAnalyzer {
     /// `mean_cos_theta` is the mean cosine of the turning angle between consecutive
     /// 4D step vectors `v1 = p[i] - p[i - 1]` and `v2 = p[i + 1] - p[i]`.
     pub fn analyze_window(points: &[HQPoint]) -> WindowMetrics {
+        Self::analyze_stream_points(points)
+    }
+
+    fn analyze_stream_points<T: Copy + Into<StreamPoint>>(points: &[T]) -> WindowMetrics {
         if points.is_empty() {
             return WindowMetrics {
                 mean_r3d: 0.0,
@@ -222,7 +244,8 @@ impl HQStreamAnalyzer {
         let mut sum_w = 0.0f64;
         let mut sum_z = 0.0f64;
 
-        for p in points {
+        for &point in points {
+            let p = point.into();
             sum_r3d += p.r3d as f64;
             sum_x += p.x as f64;
             sum_y += p.y as f64;
@@ -243,22 +266,22 @@ impl HQStreamAnalyzer {
         let mut cos_count = 0u64;
 
         if points.len() >= 3 {
+            let p0 = points[0].into();
+            let p1 = points[1].into();
+            let mut v1w = (p1.w - p0.w) as f64;
+            let mut v1x = (p1.x - p0.x) as f64;
+            let mut v1y = (p1.y - p0.y) as f64;
+            let mut v1z = (p1.z - p0.z) as f64;
+            let mut n1 = (v1w * v1w + v1x * v1x + v1y * v1y + v1z * v1z).sqrt();
+
             for i in 1..(points.len() - 1) {
-                let p0 = &points[i - 1];
-                let p1 = &points[i];
-                let p2 = &points[i + 1];
+                let p_curr = points[i].into();
+                let p_next = points[i + 1].into();
 
-                let v1w = (p1.w - p0.w) as f64;
-                let v1x = (p1.x - p0.x) as f64;
-                let v1y = (p1.y - p0.y) as f64;
-                let v1z = (p1.z - p0.z) as f64;
-
-                let v2w = (p2.w - p1.w) as f64;
-                let v2x = (p2.x - p1.x) as f64;
-                let v2y = (p2.y - p1.y) as f64;
-                let v2z = (p2.z - p1.z) as f64;
-
-                let n1 = (v1w * v1w + v1x * v1x + v1y * v1y + v1z * v1z).sqrt();
+                let v2w = (p_next.w - p_curr.w) as f64;
+                let v2x = (p_next.x - p_curr.x) as f64;
+                let v2y = (p_next.y - p_curr.y) as f64;
+                let v2z = (p_next.z - p_curr.z) as f64;
                 let n2 = (v2w * v2w + v2x * v2x + v2y * v2y + v2z * v2z).sqrt();
 
                 if n1 > 1e-9 && n2 > 1e-9 {
@@ -266,6 +289,12 @@ impl HQStreamAnalyzer {
                     cos_sum += (dot / (n1 * n2)).clamp(-1.0, 1.0);
                     cos_count += 1;
                 }
+
+                v1w = v2w;
+                v1x = v2x;
+                v1y = v2y;
+                v1z = v2z;
+                n1 = n2;
             }
         }
 
@@ -310,10 +339,40 @@ impl HQStreamAnalyzer {
         }
     }
 
-    /// Scans an arbitrary [`Read`] stream incrementally using a rolling window and a bounded
-    /// `O(1)`-memory dipole-context buffer, merging consecutive segments of the same type.
+    /// Scan incrementally, retaining all finalized segments in the returned report.
+    /// Memory grows with the window size and number of output segments.
     pub fn scan_reader<R: Read>(&self, reader: R) -> io::Result<ScanReport> {
-        let mut reader = BufReader::with_capacity(64 * 1024, reader);
+        let mut segments = Vec::new();
+        let summary = self.scan_with_segments(reader, |segment| segments.push(segment))?;
+        Ok(ScanReport {
+            total_bytes: summary.total_bytes,
+            window_size: summary.window_size,
+            segments,
+        })
+    }
+
+    /// Scan using O(window size) working memory, independent of stream length.
+    pub fn scan_summary<R: Read>(&self, reader: R) -> io::Result<ScanSummary> {
+        self.scan_with_segments(reader, |_| {})
+    }
+
+    /// Summarize an in-memory byte slice without retaining its segments.
+    pub fn scan_summary_bytes(&self, bytes: &[u8]) -> ScanSummary {
+        self.scan_summary(Cursor::new(bytes))
+            .expect("scanning an in-memory byte slice cannot fail")
+    }
+
+    /// Deliver each merged segment in order as soon as it can no longer change.
+    /// The scanner keeps only the rolling window, bounded classification context
+    /// and two pending segments. The callback owns the delivered segment.
+    ///
+    /// Anomaly status depends on the final noise share and is only known at EOF.
+    /// On an I/O error the callback may have received a prefix of the segments.
+    pub fn scan_with_segments<R: Read, F: FnMut(Segment)>(
+        &self,
+        mut reader: R,
+        on_segment: F,
+    ) -> io::Result<ScanSummary> {
         let win = self.window_size;
         let step = self.step_size();
 
@@ -321,7 +380,7 @@ impl HQStreamAnalyzer {
         let mut carry = [0u8; 8];
         let mut carry_len = 0usize;
 
-        let mut points: Vec<HQPoint> = Vec::with_capacity(win * 2);
+        let mut points: Vec<StreamPoint> = Vec::with_capacity(win.saturating_mul(2).min(8192));
         let mut buf_start_word: u64 = 0;
         let mut cursor: usize = 0;
         let mut total_words: u64 = 0;
@@ -332,9 +391,9 @@ impl HQStreamAnalyzer {
         let mut ctx_ring: VecDeque<WindowRecord> =
             VecDeque::with_capacity(DIPOLE_CONTEXT_RADIUS * 2 + 2);
         let mut emit_idx: usize = 0;
-        let mut raw_segments: Vec<Segment> = Vec::new();
+        let mut sink = SegmentSink::new(on_segment);
 
-        let emit_at = |ring: &VecDeque<WindowRecord>, idx: usize, out: &mut Vec<Segment>| {
+        let emit_at = |ring: &VecDeque<WindowRecord>, idx: usize, out: &mut SegmentSink<F>| {
             let rec = &ring[idx];
             let kind = if is_core_noise_candidate(&rec.metrics) {
                 let lo = idx.saturating_sub(DIPOLE_CONTEXT_RADIUS);
@@ -362,22 +421,19 @@ impl HQStreamAnalyzer {
                 Self::classify_metrics(&rec.metrics)
             };
 
-            push_or_merge_segment(
-                out,
-                Segment {
-                    start_byte: rec.start_byte,
-                    end_byte: rec.end_byte,
-                    kind,
-                    metrics: rec.metrics,
-                    window_count: 1,
-                },
-            );
+            out.push(Segment {
+                start_byte: rec.start_byte,
+                end_byte: rec.end_byte,
+                kind,
+                metrics: rec.metrics,
+                window_count: 1,
+            });
         };
 
         let mut push_window = |rec: WindowRecord| {
             ctx_ring.push_back(rec);
             while ctx_ring.len() > emit_idx + DIPOLE_CONTEXT_RADIUS {
-                emit_at(&ctx_ring, emit_idx, &mut raw_segments);
+                emit_at(&ctx_ring, emit_idx, &mut sink);
                 emit_idx += 1;
                 if emit_idx > DIPOLE_CONTEXT_RADIUS {
                     ctx_ring.pop_front();
@@ -386,26 +442,27 @@ impl HQStreamAnalyzer {
             }
         };
 
-        let mut push_word = |word: u64| {
-            points.push(project_u64(word));
+        let mut push_word = |word: u64, bytes_read: u64| {
+            points.push(project_stream_point(word));
             total_words += 1;
 
             while points.len() - cursor >= win {
                 let slice = &points[cursor..cursor + win];
-                let metrics = Self::analyze_window(slice);
+                let metrics = Self::analyze_stream_points(slice);
                 let start_word = buf_start_word + cursor as u64;
                 let end_word = start_word + win as u64;
 
                 push_window(WindowRecord {
                     start_byte: start_word * 8,
-                    end_byte: end_word * 8,
+                    // The final word can be padded. Clamp before it reaches the callback.
+                    end_byte: (end_word * 8).min(bytes_read),
                     metrics,
                 });
 
                 last_emitted_end_word = end_word;
                 cursor += step;
 
-                if cursor >= win && points.len() >= 2 * win {
+                if cursor >= win && points.len() >= win.saturating_mul(2) {
                     let drain_count = cursor - (win - step);
                     points.drain(..drain_count);
                     buf_start_word += drain_count as u64;
@@ -415,7 +472,10 @@ impl HQStreamAnalyzer {
         };
 
         loop {
-            let n = reader.read(&mut io_buf)?;
+            let n = match reader.read(&mut io_buf) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                result => result?,
+            };
             if n == 0 {
                 break;
             }
@@ -432,7 +492,7 @@ impl HQStreamAnalyzer {
                 }
                 carry[carry_len..8].copy_from_slice(&slice[..need]);
                 let word = u64::from_le_bytes(carry);
-                push_word(word);
+                push_word(word, total_bytes);
                 carry_len = 0;
                 slice = &slice[need..];
             }
@@ -440,7 +500,7 @@ impl HQStreamAnalyzer {
             let (chunks, rem) = slice.as_chunks::<8>();
             for chunk in chunks {
                 let word = u64::from_le_bytes(*chunk);
-                push_word(word);
+                push_word(word, total_bytes);
             }
 
             if !rem.is_empty() {
@@ -452,7 +512,7 @@ impl HQStreamAnalyzer {
         if carry_len > 0 {
             carry[carry_len..8].fill(0);
             let word = u64::from_le_bytes(carry);
-            push_word(word);
+            push_word(word, total_bytes);
         }
 
         // Cover streams shorter than `window_size` or trailing bytes past the last full step.
@@ -464,7 +524,7 @@ impl HQStreamAnalyzer {
                 (&points[..], buf_start_word)
             };
 
-            let metrics = Self::analyze_window(tail_slice);
+            let metrics = Self::analyze_stream_points(tail_slice);
             push_window(WindowRecord {
                 start_byte: start_word * 8,
                 end_byte: total_bytes,
@@ -474,23 +534,11 @@ impl HQStreamAnalyzer {
 
         // Flush remaining lookahead windows at EOF.
         while emit_idx < ctx_ring.len() {
-            emit_at(&ctx_ring, emit_idx, &mut raw_segments);
+            emit_at(&ctx_ring, emit_idx, &mut sink);
             emit_idx += 1;
         }
 
-        for seg in &mut raw_segments {
-            if seg.end_byte > total_bytes {
-                seg.end_byte = total_bytes;
-            }
-        }
-
-        let segments = collapse_transition_artifacts(raw_segments);
-
-        Ok(ScanReport {
-            total_bytes,
-            window_size: win,
-            segments,
-        })
+        Ok(sink.finish(total_bytes, win))
     }
 
     /// Convenience wrapper over [`Self::scan_reader`] for an in-memory byte slice.
@@ -500,57 +548,141 @@ impl HQStreamAnalyzer {
     }
 }
 
-/// Appends `seg` to `out`, merging into the last segment if it has the same [`SegmentType`].
-fn push_or_merge_segment(out: &mut Vec<Segment>, seg: Segment) {
-    if let Some(last) = out.last_mut() {
-        if last.kind == seg.kind {
-            let w1 = last.window_count as f64;
-            let w2 = seg.window_count as f64;
-            let inv_total = 1.0 / (w1 + w2);
-
-            let avg = |a: f32, b: f32| ((a as f64 * w1 + b as f64 * w2) * inv_total) as f32;
-
-            last.end_byte = last.end_byte.max(seg.end_byte);
-            last.metrics = WindowMetrics {
-                mean_r3d: avg(last.metrics.mean_r3d, seg.metrics.mean_r3d),
-                mean_x: avg(last.metrics.mean_x, seg.metrics.mean_x),
-                mean_y: avg(last.metrics.mean_y, seg.metrics.mean_y),
-                mean_w: avg(last.metrics.mean_w, seg.metrics.mean_w),
-                mean_z: avg(last.metrics.mean_z, seg.metrics.mean_z),
-                window_e1: avg(last.metrics.window_e1, seg.metrics.window_e1),
-                mean_cos_theta: avg(last.metrics.mean_cos_theta, seg.metrics.mean_cos_theta),
-            };
-            last.window_count += seg.window_count;
-            return;
-        }
-    }
-    out.push(seg);
+/// Preserve the original two merge passes and floating-point evaluation order.
+/// A raw run needs one following start offset to decide if it is a redundant
+/// transition. The previous retained run can still merge across that gap.
+struct SegmentSink<F> {
+    raw: Option<Segment>,
+    retained: Option<Segment>,
+    on_segment: F,
+    summary: ScanSummary,
+    noise_bytes: u64,
 }
 
-/// Removes single-window boundary transition artifacts (`StructuredOrCode` / `Utf8OrDenseText`)
-/// whose entire byte range is already tiled with zero gap by neighboring segments
-/// (`prev.end >= next.start`), then re-merges adjacent identical segments.
-fn collapse_transition_artifacts(raw: Vec<Segment>) -> Vec<Segment> {
-    let mut cleaned: Vec<Segment> = Vec::with_capacity(raw.len());
-    let len = raw.len();
-
-    for i in 0..len {
-        let seg = &raw[i];
-        let is_redundant_transition = matches!(
-            seg.kind,
-            SegmentType::StructuredOrCode | SegmentType::Utf8OrDenseText
-        ) && seg.window_count == 1
-            && !cleaned.is_empty()
-            && i + 1 < len
-            && cleaned
-                .last()
-                .is_some_and(|prev| prev.end_byte >= raw[i + 1].start_byte);
-
-        if is_redundant_transition {
-            continue;
+impl<F: FnMut(Segment)> SegmentSink<F> {
+    fn new(on_segment: F) -> Self {
+        Self {
+            raw: None,
+            retained: None,
+            on_segment,
+            summary: ScanSummary::default(),
+            noise_bytes: 0,
         }
-        push_or_merge_segment(&mut cleaned, seg.clone());
     }
 
-    cleaned
+    fn push(&mut self, window: Segment) {
+        if merge_same(&mut self.raw, &window) {
+            return;
+        }
+        self.finish_run(Some(window.start_byte));
+        self.raw = Some(window);
+    }
+
+    fn finish_run(&mut self, next_start: Option<u64>) {
+        let Some(run) = self.raw.take() else {
+            return;
+        };
+        let redundant = run.window_count == 1
+            && matches!(
+                run.kind,
+                SegmentType::StructuredOrCode | SegmentType::Utf8OrDenseText
+            )
+            && self
+                .retained
+                .as_ref()
+                .zip(next_start)
+                .is_some_and(|(prev, next)| prev.end_byte >= next);
+        if redundant || merge_same(&mut self.retained, &run) {
+            return;
+        }
+        self.emit();
+        self.retained = Some(run);
+    }
+
+    fn emit(&mut self) {
+        let Some(seg) = self.retained.take() else {
+            return;
+        };
+        let summary = &mut self.summary;
+        summary.classified_bytes += seg.len();
+        summary.segment_count += 1;
+        if seg.kind == SegmentType::EncryptedOrCompressed {
+            self.noise_bytes += seg.len();
+        } else if is_anomaly_candidate(seg.kind) {
+            if summary.anomaly_count == 0 {
+                summary.first_anomaly_offset = Some(seg.start_byte);
+                summary.first_anomaly_len = seg.len();
+            }
+            summary.anomaly_count += 1;
+        }
+        (self.on_segment)(seg);
+    }
+
+    fn finish(mut self, total_bytes: u64, window_size: usize) -> ScanSummary {
+        self.finish_run(None);
+        self.emit();
+        let mut summary = self.summary;
+        summary.total_bytes = total_bytes;
+        summary.window_size = window_size;
+        if summary.classified_bytes > 0 {
+            summary.noise_ratio = self.noise_bytes as f64 / summary.classified_bytes as f64;
+        }
+        // Do not label a text region as anomalous before the whole stream is known.
+        if summary.noise_ratio <= ANOMALY_THRESHOLD {
+            summary.anomaly_count = 0;
+            summary.first_anomaly_offset = None;
+            summary.first_anomaly_len = 0;
+        }
+        summary
+    }
+}
+
+fn merge_same(pending: &mut Option<Segment>, seg: &Segment) -> bool {
+    let Some(last) = pending else {
+        return false;
+    };
+    if last.kind != seg.kind {
+        return false;
+    }
+    let w1 = last.window_count as f64;
+    let w2 = seg.window_count as f64;
+    let inv_total = 1.0 / (w1 + w2);
+
+    let avg = |a: f32, b: f32| ((a as f64 * w1 + b as f64 * w2) * inv_total) as f32;
+
+    last.end_byte = last.end_byte.max(seg.end_byte);
+    last.metrics = WindowMetrics {
+        mean_r3d: avg(last.metrics.mean_r3d, seg.metrics.mean_r3d),
+        mean_x: avg(last.metrics.mean_x, seg.metrics.mean_x),
+        mean_y: avg(last.metrics.mean_y, seg.metrics.mean_y),
+        mean_w: avg(last.metrics.mean_w, seg.metrics.mean_w),
+        mean_z: avg(last.metrics.mean_z, seg.metrics.mean_z),
+        window_e1: avg(last.metrics.window_e1, seg.metrics.window_e1),
+        mean_cos_theta: avg(last.metrics.mean_cos_theta, seg.metrics.mean_cos_theta),
+    };
+    last.window_count += seg.window_count;
+    true
+}
+
+#[test]
+fn strict_context_gate() {
+    let m = WindowMetrics {
+        mean_r3d: 0.27,
+        mean_x: 0.,
+        mean_y: 0.,
+        mean_z: 0.,
+        mean_w: 0.,
+        window_e1: 0.,
+        mean_cos_theta: -0.19,
+    };
+    let passes = |w, e| {
+        HQStreamAnalyzer::classify_with_dipole(&m, w, e) == SegmentType::EncryptedOrCompressed
+    };
+    for sign in [-1., 1.] {
+        for (delta, expected) in [(-1, true), (0, false), (1, false)] {
+            let near = |x: f32| f32::from_bits(x.to_bits().wrapping_add_signed(delta));
+            assert_eq!(passes(sign * near(0.060), 0.), expected);
+            assert_eq!(passes(0., near(0.0024)), expected);
+        }
+    }
 }

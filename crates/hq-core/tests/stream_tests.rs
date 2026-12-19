@@ -346,3 +346,160 @@ fn test_multilingual_utf8_and_utf16_not_classified_as_noise() {
         );
     }
 }
+
+#[test]
+fn all_scan_modes_match_across_window_and_read_boundaries() {
+    use std::io::{self, Read};
+    struct Short<'a> {
+        bytes: &'a [u8],
+        max_read: usize,
+        interrupt: bool,
+    }
+    impl Read for Short<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if std::mem::take(&mut self.interrupt) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            let n = buf.len().min(self.max_read);
+            self.bytes.read(&mut buf[..n])
+        }
+    }
+
+    let mut data = vec![0; 65543];
+    SplitMix64::new(2345).fill_bytes(&mut data);
+    data[6000..7000].fill(b'A');
+    data[8192..8255].fill(0);
+    let mut found = false;
+    for win in [0, 3, 7, 32, 33, 128] {
+        let analyzer = HQStreamAnalyzer::new(win);
+        for len in [
+            0, 1, 7, 8, 9, 23, 24, 25, 127, 128, 129, 255, 256, 257, 511, 513, 8500, 65543,
+        ] {
+            let bytes = &data[..len];
+            let full = analyzer.scan_bytes(bytes);
+            let anomalies = full.anomalies();
+            found |= !anomalies.is_empty();
+            let expected = analyzer.scan_summary_bytes(bytes);
+            assert_eq!(expected.total_bytes, len as u64);
+            assert_eq!(expected.window_size, analyzer.window_size());
+            assert_eq!(expected.noise_ratio, full.noise_ratio());
+            assert_eq!(expected.segment_count, full.segments.len());
+            assert_eq!(
+                expected.classified_bytes,
+                full.segments.iter().map(|s| s.len()).sum::<u64>()
+            );
+            assert_eq!(expected.anomaly_count, anomalies.len());
+            assert_eq!(
+                expected.first_anomaly_offset,
+                anomalies.first().map(|seg| seg.start_byte)
+            );
+            assert_eq!(
+                expected.first_anomaly_len,
+                anomalies.first().map_or(0, |seg| seg.len())
+            );
+            for max_read in [1, 7, 13, 129, 4097] {
+                let reader = Short {
+                    bytes,
+                    max_read,
+                    interrupt: true,
+                };
+                let mut segments = Vec::new();
+                let actual = analyzer
+                    .scan_with_segments(reader, |seg| segments.push(seg))
+                    .unwrap();
+                assert_eq!(actual, expected);
+                assert_eq!(segments, full.segments);
+                assert!(segments
+                    .iter()
+                    .all(|s| s.start_byte < s.end_byte && s.end_byte <= len as u64));
+            }
+        }
+    }
+    assert!(found);
+}
+
+#[test]
+fn overlap_is_counted_per_merged_span_and_summaries_are_bounded() {
+    let input = [[0; 256], [b'A'; 256]].concat().repeat(10_000);
+    let summary = HQStreamAnalyzer::default()
+        .scan_summary(input.as_slice())
+        .unwrap();
+    assert_eq!(summary.total_bytes, 5_120_000);
+    assert_eq!(summary.segment_count, 20_000);
+    assert_eq!(summary.classified_bytes, 7_679_872);
+    assert_eq!(summary.noise_ratio, 0.0);
+    assert_eq!(summary.anomaly_count, 0);
+    let short = HQStreamAnalyzer::new(usize::MAX).scan_summary_bytes(b"tiny");
+    assert_eq!((short.total_bytes, short.classified_bytes), (4, 4));
+}
+
+#[test]
+fn segments_arrive_before_eof_and_io_errors_are_preserved() {
+    use std::io::{self, Read};
+    struct Failing(bool);
+    impl Read for Failing {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if self.0 {
+                return Err(io::ErrorKind::ConnectionReset.into());
+            }
+            self.0 = true;
+            for (i, b) in buf.chunks_mut(256).enumerate() {
+                b.fill(if i % 2 == 0 { 0 } else { b'A' });
+            }
+            Ok(buf.len())
+        }
+    }
+    let mut emitted = 0;
+    let result = HQStreamAnalyzer::default().scan_with_segments(Failing(false), |_| emitted += 1);
+    assert!(emitted > 0);
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::ConnectionReset);
+}
+
+#[test]
+fn compact_windows_match_independent_projection_and_turning_angles() {
+    let mut rng = SplitMix64::new(0x2441);
+    let mut words = vec![0, 0, u64::MAX, u64::MAX, 1, 1 << 63];
+    words.extend((0..1018).map(|_| rng.next_u64()));
+    let points: Vec<_> = words
+        .iter()
+        .map(|&word| {
+            let p = hq_core::project_u64(word);
+            let diff = |mask: u64| {
+                ((word & mask).count_ones() as f32 - (word & !mask).count_ones() as f32) / 32.0
+            };
+            assert_eq!(p.w, (word.count_ones() as f32 - 32.0) / 32.0);
+            assert_eq!(p.x, diff(0xffff_ffff_0000_0000u64));
+            assert_eq!(p.y, diff(0x5555_5555_5555_5555));
+            assert_eq!(p.z, diff(0x00ff_00ff_00ff_00ff));
+            p
+        })
+        .collect();
+    for n in [3, 4, 5, 7, 31, 32, 63, 1024] {
+        let window = &points[..n];
+        let mut sum = 0.0;
+        let mut count = 0;
+        for triple in window.windows(3) {
+            let delta = |a: hq_core::HQPoint, b: hq_core::HQPoint| {
+                [a.w - b.w, a.x - b.x, a.y - b.y, a.z - b.z].map(f64::from)
+            };
+            let u = delta(triple[1], triple[0]);
+            let v = delta(triple[2], triple[1]);
+            let dot =
+                |a: [f64; 4], b: [f64; 4]| a.into_iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
+            let len = dot(u, u).sqrt() * dot(v, v).sqrt();
+            if len > 0.0 {
+                sum += (dot(u, v) / len).clamp(-1.0, 1.0);
+                count += 1;
+            }
+        }
+        let expected = HQStreamAnalyzer::analyze_window(window);
+        assert_eq!(
+            expected.mean_cos_theta.to_bits(),
+            ((sum / f64::from(count.max(1))) as f32).to_bits()
+        );
+        let bytes: Vec<_> = words[..n].iter().flat_map(|w| w.to_le_bytes()).collect();
+        let report = HQStreamAnalyzer::new(n).scan_bytes(&bytes);
+        assert_eq!(report.segments.len(), 1);
+        assert_eq!(report.segments[0].metrics, expected);
+    }
+}

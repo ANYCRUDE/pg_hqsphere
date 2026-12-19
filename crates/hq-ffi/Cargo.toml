@@ -1,10 +1,11 @@
 [package]
 name = "hq-ffi"
-description = "Zero-allocation C ABI staticlib (libhq_sphere.a) powering pg_hqsphere (PostgreSQL 14-18) and language/DB bindings (DuckDB, SQLite, Go, Python, C++)"
+description = "C ABI static library for PostgreSQL and language bindings, with caller-owned input and output buffers"
 keywords = ["postgresql", "ffi", "c-abi", "hamming", "steganography"]
 categories = ["database", "external-ffi-bindings"]
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true

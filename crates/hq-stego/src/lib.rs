@@ -1,20 +1,22 @@
 //! Multi-format media steganalysis (`hq_steganalysis`).
 //!
 //! Auto-detects container format by magic bytes and runs format-appropriate detectors:
-//! - **PNG** (`8-bit` RGB/RGBA/Gray): full pixel decode + RS Steganalysis + Chi-Square PoV + `IEND` trailer check.
+//! - **PNG** (expanded to 8-bit channels, 16-bit inputs stripped to 8 bits): full pixel decode + RS Steganalysis + Chi-Square PoV + `IEND` trailer check.
 //! - **WebP Lossless (`VP8L`)**: RIFF trailer check + lossless pixel decode + RS + Chi-Square PoV.
 //! - **WebP Lossy (`VP8 `)**: RIFF trailer check (`lsb_applicable = false`, honest about lossy DCT).
 //! - **BMP** (24/32/8-bit uncompressed): pure-Rust decoder + RS + Chi-Square PoV + trailer check.
 //! - **WAV** (8/16-bit PCM audio): pure-Rust RIFF/WAV decoder + RS + Chi-Square PoV on PCM samples + trailer check.
 //! - **JPEG**: pure-Rust segment walker + `EOI (0xFF 0xD9)` trailing payload check (`lsb_applicable = false`).
 //!
-//! All parsers enforce hard memory caps (`MAX_DECODE_PIXELS = 16 MP`) so crafted files cannot OOM
-//! a host process or PostgreSQL backend.
+//! Five container families, six paths. These signals are heuristic. A clean result
+//! cannot rule out hidden data. Decoding is limited to 16,777,216 pixels and PCM
+//! analysis to 2,000,000 samples per channel (1–8 channels). Neither limit bounds
+//! total process or PostgreSQL backend memory.
 
 use std::fmt;
 use std::io::Cursor;
 
-/// Maximum decoded image pixels allowed (`4096 * 4096 = 16 MP`) to prevent decompression bombs.
+/// Maximum decoded image pixels allowed (`4096 * 4096`) to prevent decompression bombs.
 pub const MAX_DECODE_PIXELS: u64 = 16_777_216;
 
 /// Maximum PCM samples analyzed per WAV channel to bound execution time.
@@ -62,7 +64,9 @@ pub struct MediaStegoReport {
     /// Image height in pixels (or WAV channel count for `WavPcm`, 0 if unavailable).
     pub height: u32,
     /// Number of unexpected trailing bytes appended after the logical container end
-    /// (`IEND` for PNG, `EOI 0xFFD9` for JPEG, RIFF size for WebP/WAV, pixel array for BMP).
+    /// (`IEND` for PNG, `EOI 0xFFD9` for JPEG, RIFF size for WebP/WAV).
+    /// For decoded BMP, use the later of the pixel array end and the declared
+    /// file size, capped at EOF. Over-limit BMP uses the declared size alone.
     pub trailing_bytes: u64,
     /// `true` when lossless spatial/PCM samples were decoded and analyzed for LSB steganography.
     pub lsb_applicable: bool,

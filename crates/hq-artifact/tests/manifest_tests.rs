@@ -95,3 +95,45 @@ fn test_manifest_migrates_legacy_last_json() {
 
     let _ = fs::remove_dir_all(&cache);
 }
+
+#[test]
+fn saving_a_manifest_does_not_reuse_an_existing_temp_file() {
+    let root = make_temp_cache("atomic");
+    let tmp = root.join("manifest.json.tmp");
+    fs::write(&tmp, b"user data").unwrap();
+    let manifest = StorageManifest::empty(&root);
+    manifest.save_to(&root).unwrap();
+    assert_eq!(fs::read(&tmp).unwrap(), b"user data");
+    assert!(manifest_path_in(&root).is_file());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn prune_all_forgets_external_references_without_removing_the_files() {
+    let root = make_temp_cache("prune");
+    let cache = root.join("cache");
+    let external = root.join("external.hqs");
+    fs::write(&external, include_bytes!("fixtures/index.dat")).unwrap();
+    let mut manifest = StorageManifest::empty(&cache);
+    manifest.upsert_index(CachedIndexEntry {
+        kind: CacheIndexKind::Fast,
+        format: "HQS3".into(),
+        source_path: "sample".into(),
+        cache_file: external.display().to_string(),
+        doc_count: 1,
+        chunk_count: 1,
+        size_bytes: 40,
+        updated_unix: 1000,
+    });
+    manifest.save_to(&cache).unwrap();
+    let active = cache.join(".hqs-123-0.tmp");
+    fs::write(&active, b"pending write").unwrap();
+    assert_eq!(prune_cache_in(&cache, true).unwrap().files_removed, 0);
+    assert_eq!(
+        fs::read(&external).unwrap(),
+        include_bytes!("fixtures/index.dat")
+    );
+    assert!(active.exists());
+    assert!(StorageManifest::load_from(&cache).indexes.is_empty());
+    fs::remove_dir_all(&root).unwrap();
+}

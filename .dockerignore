@@ -1,0 +1,14 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/**
+!include/
+!include/**
+!pg_hqsphere/
+!pg_hqsphere/**
+pg_hqsphere/*.o
+pg_hqsphere/*.bc
+pg_hqsphere/*.so
+pg_hqsphere/*.dylib
+pg_hqsphere/*.a

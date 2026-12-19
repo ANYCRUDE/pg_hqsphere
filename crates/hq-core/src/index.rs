@@ -32,9 +32,9 @@ pub struct LshMatch<'a, T> {
 pub struct QueryStats {
     /// Total number of entries stored in the index.
     pub total_items: usize,
-    /// Number of 4D grid cells probed in the bounding hyperbox.
+    /// Grid lookups, or occupied cells inspected when iterating a sparse grid.
     pub cells_probed: usize,
-    /// Number of non-empty buckets encountered among probed cells.
+    /// Non-empty buckets inside the bounding box.
     pub buckets_hit: usize,
     /// Number of candidate entries evaluated via exact `(cand ^ query).count_ones()`.
     pub candidates_checked: usize,
@@ -193,7 +193,11 @@ impl<T> SphericalLSHIndex<T> {
     /// [`QueryStats`] (probed cells, candidates checked, pruning ratio).
     ///
     /// Results are sorted by ascending Hamming distance.
-    pub fn query_with_stats(&self, query: u64, max_k: u32) -> (Vec<LshMatch<'_, T>>, QueryStats) {
+    pub fn query_with_stats<'a>(
+        &'a self,
+        query: u64,
+        max_k: u32,
+    ) -> (Vec<LshMatch<'a, T>>, QueryStats) {
         let k = max_k.min(64);
         let delta = (k as f64) * BIT_FLIP_STEP;
         let cs = self.cell_size as f64;
@@ -211,33 +215,47 @@ impl<T> SphericalLSHIndex<T> {
         let rz = range_for(z);
 
         let mut matches = Vec::new();
-        let mut cells_probed = 0usize;
         let mut buckets_hit = 0usize;
         let mut candidates_checked = 0usize;
+        let mut visit = |bucket: &'a [(u64, T)]| {
+            buckets_hit += 1;
+            candidates_checked += bucket.len();
+            for (cand, payload) in bucket {
+                let dist = (*cand ^ query).count_ones();
+                if dist <= k {
+                    matches.push(LshMatch {
+                        key: *cand,
+                        distance: dist,
+                        payload,
+                    });
+                }
+            }
+        };
 
-        for cw in rw {
-            for cx in rx.clone() {
-                for cy in ry.clone() {
-                    for cz in rz.clone() {
-                        cells_probed += 1;
-                        if let Some(bucket) = self.buckets.get(&(cw, cx, cy, cz)) {
-                            buckets_hit += 1;
-                            candidates_checked += bucket.len();
-                            for (cand, payload) in bucket {
-                                let dist = (*cand ^ query).count_ones();
-                                if dist <= k {
-                                    matches.push(LshMatch {
-                                        key: *cand,
-                                        distance: dist,
-                                        payload,
-                                    });
-                                }
+        // A fine grid can span 256^4 cells. Both paths visit the very same
+        // occupied buckets inside the box, then verify actual Hamming distance.
+        let volume = rw.len() as u64 * rx.len() as u64 * ry.len() as u64 * rz.len() as u64;
+        let cells_probed = if volume > self.buckets.len() as u64 {
+            for (&(cw, cx, cy, cz), bucket) in &self.buckets {
+                if rw.contains(&cw) && rx.contains(&cx) && ry.contains(&cy) && rz.contains(&cz) {
+                    visit(bucket);
+                }
+            }
+            self.buckets.len()
+        } else {
+            for cw in rw {
+                for cx in rx.clone() {
+                    for cy in ry.clone() {
+                        for cz in rz.clone() {
+                            if let Some(bucket) = self.buckets.get(&(cw, cx, cy, cz)) {
+                                visit(bucket);
                             }
                         }
                     }
                 }
             }
-        }
+            volume as usize
+        };
 
         matches.sort_unstable_by_key(|m| m.distance);
 
