@@ -27,6 +27,11 @@ jobs:
         with:
           ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
+      - name: Check release tag resolution
+        run: |
+          if test -f .github/tests/release_tag.py; then
+            python3 .github/tests/release_tag.py
+          fi
       - name: Install the release toolchain
         run: rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy
       - run: cargo +1.93.1 fmt --all -- --check

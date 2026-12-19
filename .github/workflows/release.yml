@@ -33,6 +33,8 @@ jobs:
         name: Resolve a tag and peel an annotated tag to its commit
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
@@ -43,7 +45,9 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "object=$(git rev-parse --verify "$ref")" >> "$GITHUB_OUTPUT"
+          # checkout may materialize an annotated tag as a lightweight local ref.
+          # Preserve the remote ref object for the final publication guard.
+          echo "object=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" >> "$GITHUB_OUTPUT"
 
   verify:
     needs: resolve
